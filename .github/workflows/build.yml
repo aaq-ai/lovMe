@@ -81,35 +81,62 @@ jobs:
       - name: Prepare native dependencies
         run: |
           set -e
-          mkdir -p native-deps
-          cd native-deps
-          curl -sSL -o mnn.tar.gz "https://github.com/alibaba/MNN/archive/d407447ed56c4121a11ccbd266dc184ca1ead0c2.tar.gz"
-          curl -sSL -o llama.tar.gz "https://github.com/ggml-org/llama.cpp/archive/720d7fa4097f76e5d0eade5a92c1df87c1faf9d9.tar.gz"
-          curl -sSL -o ncnn.tar.gz "https://github.com/Tencent/ncnn/archive/175d4c2a4ee6ca220336d557ddc6c3e947d4ec61.tar.gz"
-          curl -sSL -o sherpa_ncnn.tar.gz "https://github.com/k2-fsa/sherpa-ncnn/archive/c61e50d61e9fbed5972afa4d95bc560e168affe2.tar.gz"
-          curl -sSL -o openfst.tar.gz "https://github.com/csukuangfj/openfst/archive/refs/tags/sherpa-onnx-2024-06-19.tar.gz"
-          curl -sSL -o kaldi_native_fbank.tar.gz "https://github.com/csukuangfj/kaldi-native-fbank/archive/refs/tags/v1.22.3.tar.gz"
-          curl -sSL -o kaldifst.tar.gz "https://github.com/k2-fsa/kaldifst/archive/refs/tags/v1.7.17.tar.gz"
-          curl -sSL -o kissfft.zip "https://github.com/mborgerding/kissfft/archive/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec.zip"
-          curl -sSL -o quickjs.tar.gz "https://github.com/bellard/quickjs/archive/2833510432045f72915919cef680ba59e5153b16.tar.gz"
-          curl -sSL -o saba.tar.gz "https://github.com/benikabocha/saba/archive/29b8efa8b31c8e746f9a88020fb0ad9dcdcf3332.tar.gz"
-          curl -sSL -o bullet3.tar.gz "https://github.com/bulletphysics/bullet3/archive/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb.tar.gz"
-          curl -sSL -o kleidiai.tar.gz "https://github.com/ARM-software/kleidiai/archive/fa0a8e861d58451e0a3a0d1588bc0d49bad23743.tar.gz"
-          curl -sSL -o ufbx.tar.gz "https://github.com/ufbx/ufbx/archive/11d3539f95bd65216549f2a961fb3f087c6df800.tar.gz"
-          curl -sSL -o wamr.tar.gz "https://github.com/bytecodealliance/wasm-micro-runtime/archive/48381c35ebebc5349b52b362f464874672cd38bb.tar.gz"
-          curl -sSL -o dragonbones.tar.gz "https://github.com/DragonBones/DragonBonesCPP/archive/f696143045e07b7c4c4590bdd95534e9e8074b37.tar.gz"
-          curl -sSL -o json.tar.gz "https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz"
-          for t in *.tar.gz; do [ -f "$t" ] && tar -xf "$t" --strip-components=1 -C $(basename "$t" .tar.gz)_tmp && mv $(basename "$t" .tar.gz)_tmp $(basename "$t" .tar.gz) && rm -rf $(basename "$t" .tar.gz)_tmp "$t"; done
-          mv llama.cpp llama_cpp 2>/dev/null || true
-          mv sherpa-ncnn sherpa_ncnn 2>/dev/null || true
-          mv kaldi-native-fbank kaldi_native_fbank 2>/dev/null || true
-          mv wasm-micro-runtime wamr 2>/dev/null || true
-          mv DragonBonesCPP dragonbones_cpp 2>/dev/null || true
-          [ -f kissfft.zip ] && unzip -q kissfft.zip && mv kissfft-* kissfft && rm kissfft.zip
-          cd ..
-          cmake -DNCNN_SOURCE_DIR=$(pwd)/native-deps/ncnn -P app/src/main/cpp/cmake/patch-ncnn.cmake 2>/dev/null || true
-          cmake -DOPENFST_SOURCE_DIR=$(pwd)/native-deps/openfst -P app/src/main/cpp/cmake/patch-openfst.cmake 2>/dev/null || true
+          rm -rf native-deps
+          cat > /tmp/nd.py <<'PY'
+          import os, tarfile, zipfile, urllib.request
+          
+          deps = {
+           "quickjs": "https://github.com/bellard/quickjs/archive/2833510432045f72915919cef680ba59e5153b16.tar.gz",
+           "saba": "https://github.com/benikabocha/saba/archive/29b8efa8b31c8e746f9a88020fb0ad9dcdcf3332.tar.gz",
+           "bullet3": "https://github.com/bulletphysics/bullet3/archive/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb.tar.gz",
+           "kleidiai": "https://github.com/ARM-software/kleidiai/archive/fa0a8e861d58451e0a3a0d1588bc0d49bad23743.tar.gz",
+           "mnn": "https://github.com/alibaba/MNN/archive/d407447ed56c4121a11ccbd266dc184ca1ead0c2.tar.gz",
+           "ufbx": "https://github.com/ufbx/ufbx/archive/11d3539f95bd65216549f2a961fb3f087c6df800.tar.gz",
+           "sherpa_ncnn": "https://github.com/k2-fsa/sherpa-ncnn/archive/c61e50d61e9fbed5972afa4d95bc560e168affe2.tar.gz",
+           "ncnn": "https://github.com/Tencent/ncnn/archive/175d4c2a4ee6ca220336d557ddc6c3e947d4ec61.tar.gz",
+           "wamr": "https://github.com/bytecodealliance/wasm-micro-runtime/archive/48381c35ebebc5349b52b362f464874672cd38bb.tar.gz",
+           "llama_cpp": "https://github.com/ggml-org/llama.cpp/archive/720d7fa4097f76e5d0eade5a92c1df87c1faf9d9.tar.gz",
+           "dragonbones_cpp": "https://github.com/DragonBones/DragonBonesCPP/archive/f696143045e07b7c4c4590bdd95534e9e8074b37.tar.gz",
+           "json": "https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz",
+           "kaldifst": "https://github.com/k2-fsa/kaldifst/archive/refs/tags/v1.7.17.tar.gz",
+           "kaldi_native_fbank": "https://github.com/csukuangfj/kaldi-native-fbank/archive/refs/tags/v1.22.3.tar.gz",
+           "kissfft": "https://github.com/mborgerding/kissfft/archive/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec.zip",
+           "openfst": "https://github.com/csukuangfj/openfst/archive/refs/tags/sherpa-onnx-2024-06-19.tar.gz",
+          }
+          
+          os.makedirs("native-deps", exist_ok=True)
+          for name, url in deps.items():
+              dest = os.path.join("native-deps", name)
+              if os.path.isdir(dest) and os.listdir(dest):
+                  print("skip", name); continue
+              fn = "/tmp/dep_" + name + (".zip" if url.endswith(".zip") else ".tar.gz")
+              print("downloading", name)
+              for attempt in range(3):
+                  try:
+                      urllib.request.urlretrieve(url, fn); break
+                  except Exception as e:
+                      print("retry", name, e)
+              if fn.endswith(".zip"):
+                  with zipfile.ZipFile(fn) as z:
+                      z.extractall("/tmp/dep_" + name + "_x")
+                  root = os.listdir("/tmp/dep_" + name + "_x")[0]
+                  os.rename("/tmp/dep_" + name + "_x/" + root, dest)
+              else:
+                  os.makedirs(dest, exist_ok=True)
+                  with tarfile.open(fn) as tf:
+                      members = []
+                      for m in tf.getmembers():
+                          parts = m.name.split("/", 1)
+                          if len(parts) < 2: continue
+                          m.name = parts[1]
+                          if m.name: members.append(m)
+                      tf.extractall(dest, members=members)
+              print("ok", name, len(os.listdir(dest)))
+          PY
+          python3 /tmp/nd.py
           ls native-deps
+          cmake -DNCNN_SOURCE_DIR=$(pwd)/native-deps/ncnn -P app/src/main/cpp/cmake/patch-ncnn.cmake || true
+          cmake -DOPENFST_SOURCE_DIR=$(pwd)/native-deps/openfst -P app/src/main/cpp/cmake/patch-openfst.cmake || true
 
       - name: Generate signing keystore
         run: |
