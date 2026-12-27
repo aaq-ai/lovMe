@@ -42,8 +42,9 @@ jobs:
           unzip -q /tmp/src.zip -d /tmp/src
           cp -a /tmp/src/小窝-v1.12.54-完整源码/. .
 
-      - name: Apply overlay
-        run: cp -a app/. app_overlay_backup && cp -a app/src/main/res/. app/src/main/res/ 2>/dev/null || true
+      - name: Restore lovme modifications
+        run: |
+          git checkout -- .
 
       - name: Patch app name
         run: |
