@@ -148,9 +148,14 @@ jobs:
 
       - name: Sign APK
         run: |
-          APK=$(ls app/build/outputs/apk/shareProbe/*.apk 2>/dev/null | head -1)
-          if [ -z "$APK" ]; then echo "No APK found"; exit 1; fi
-          $ANDROID_HOME/build-tools/36.0.0/apksigner sign \
+          set -e
+          find app/build/outputs -name "*.apk" -ls || true
+          APK=$(find app/build/outputs -name "*.apk" | head -1)
+          echo "APK=$APK"
+          test -n "$APK"
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner 2>/dev/null | sort | tail -1)
+          echo "APKSIGNER=$APKSIGNER"
+          "$APKSIGNER" sign \
             --ks keystore.jks \
             --ks-key-alias lovme \
             --ks-pass pass:lovme123 \
