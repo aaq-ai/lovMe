@@ -1,0 +1,16 @@
+// lovme identity init
+gradle.beforeProject { project ->
+    if (project.path != ':app') return
+    project.plugins.withId('com.android.application') {
+        def androidComponents = project.extensions.getByName('androidComponents')
+        androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+            if (variant.buildType == 'shareProbe') {
+                variant.applicationId.set('com.lovme.app')
+                variant.outputs.each { output ->
+                    output.versionCode.set(1)
+                    output.versionName.set('1.0.0')
+                }
+            }
+        }
+    }
+}
