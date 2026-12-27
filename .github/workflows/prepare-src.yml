@@ -1,0 +1,33 @@
+name: prepare-src
+on:
+  workflow_dispatch:
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download source zip
+        run: |
+          set -e
+          curl -sSL --retry 3 -o /tmp/src.zip "https://github.com/fanqixuan1116/xiaowo/releases/download/v1.12.54/xiaowo-source-v1.12.54.zip"
+          echo "4dffb3a9037ec03f0c74df074f1f718d80875802feb364060e1141c78b25c258  /tmp/src.zip" | sha256sum -c -
+          mkdir -p /tmp/src && unzip -q /tmp/src.zip -d /tmp/src
+      - name: Pack dev text sources
+        run: |
+          cd /tmp/src
+          find . -type f \( -name '*.kt' -o -name '*.java' -o -name '*.xml' -o -name '*.kts' -o -name '*.gradle' -o -name '*.md' -o -name '*.txt' -o -name '*.json' -o -name '*.pro' -o -name '*.toml' -o -name '*.properties' -o -name '*.cmake' -o -name '*.cpp' -o -name '*.h' -o -name '*.c' -o -name '*.sh' -o -name '*.yml' \) -print0 | tar --null -czf /tmp/devsrc.tar.gz --files-from -
+          ls -la /tmp/devsrc.tar.gz
+      - name: Commit to dev branch
+        run: |
+          set -e
+          cd "$GITHUB_WORKSPACE"
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git checkout -B dev
+          cp /tmp/devsrc.tar.gz devsrc.tar.gz
+          git add -f devsrc.tar.gz
+          git commit -m "dev: text source snapshot v1.12.54"
+          git push -f origin dev
