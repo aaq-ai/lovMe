@@ -1650,94 +1650,124 @@ internal fun SegmentedAiMessageLayout(
                 }
             }
         } else {
-            // 关闭宽布局：头像靠左固定在内容列开头，名字居中放在头像正下方，
-            // 思考/正文/表情保持原顺序在同一列；时间移到首泡外侧右下，不在头部显示。
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start =
-                                    if (showAvatar) {
-                                        BUBBLE_SIDE_AVATAR_COLUMN_DP.dp
-                                    } else {
-                                        0.dp
-                                    },
-                            ),
-                ) {
-                    // 没有头像时名字仍按显示开关保留在内容列上方；有头像时名字归头像列。
-                    if (!showAvatar && headerText.isNotEmpty()) {
-                        Text(
-                            text = headerText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(bottom = 4.dp),
-                        )
-                    }
+            // lovme：关闭宽布局时，思考过程单独成行显示在上方（不占头像行），
+            // 气泡第一行与头像顶对齐。
+            val leadingProcessCount = segments.indexOfFirst { it !is AiMessageSegment.Process }
+                .let { if (it < 0) segments.size else it }
+            val leadingProcess = segments.take(leadingProcessCount)
+            val restSegments = segments.drop(leadingProcessCount)
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (leadingProcess.isNotEmpty()) {
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val maxBubbleWidth = maxWidth * 0.85f
-                        if (imageUrl != null) {
-                            BubbleSideTimestampRow(
-                                timestampLabel = sideTimestampText,
-                                showTimestamp = sideTimestampText.isNotEmpty(),
-                                alignEnd = false,
-                            ) {
-                                AsyncImage(
-                                    model = Uri.parse(imageUrl),
-                                    contentDescription = "Image from AI",
-                                    modifier =
-                                        Modifier
-                                            .widthIn(max = maxBubbleWidth)
-                                            .heightIn(max = 80.dp)
-                                            .clip(RoundedCornerShape(16.dp)),
-                                    contentScale = ContentScale.Fit,
+                        val processMaxWidth = maxWidth * 0.85f
+                        leadingProcess.forEachIndexed { index, segment ->
+                            key(segment.key) {
+                                ProcessBlock(
+                                    segment = segment as AiMessageSegment.Process,
+                                    isRunning = isStreaming && index == segments.lastIndex,
+                                    textColor = textColor,
+                                    backgroundColor = backgroundColor,
+                                    maxWidth = processMaxWidth,
+                                    roleName = roleName,
+                                    waterGlassEnabled = waterGlassEnabled,
+                                    liquidGlassEnabled = liquidGlassEnabled,
+                                    shape = shape,
+                                    sideLayout = true,
                                 )
                             }
-                        } else {
-                            SegmentedAiMessageContent(
-                                segments = segments,
-                                isStreaming = isStreaming,
-                                streamingBodyKey = streamingBodyKey,
-                                maxBubbleWidth = maxBubbleWidth,
-                                textColor = textColor,
-                                backgroundColor = backgroundColor,
-                                shape = shape,
-                                contentPaddingStart = contentPaddingStart,
-                                contentPaddingEnd = contentPaddingEnd,
-                                contentPaddingVertical = contentPaddingVertical,
-                                minBubbleHeight = minBubbleHeight,
-                                sideLayout = true,
-                                timestampLabel = sideTimestampText,
-                                imageStyle = imageStyle,
-                                enableWaterGlass = waterGlassEnabled,
-                                enableLiquidGlass = liquidGlassEnabled,
-                                enableDialogs = enableDialogs,
-                                xmlRenderer = xmlRenderer,
-                                nodeGrouper = nodeGrouper,
-                                onLinkClick = onLinkClick,
-                                roleName = roleName,
-                                tagOutcomes = tagOutcomes,
-                                serverConfirmedAbsent = serverConfirmedAbsent,
-                                editTagsSupported = editTagsSupported,
-                                taskResults = taskResults,
-                                onRefreshTasks = onRefreshTasks,
-                                onSegmentLongPress = onSegmentLongPress,
-                            )
                         }
                     }
                 }
-                if (showAvatar) {
-                    BubbleSideAvatarColumn(
-                        name = headerText,
-                        nameColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.TopStart),
-                    ) { avatar() }
+                if (restSegments.isNotEmpty() || imageUrl != null) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start =
+                                            if (showAvatar) {
+                                                BUBBLE_SIDE_AVATAR_COLUMN_DP.dp
+                                            } else {
+                                                0.dp
+                                            },
+                                    ),
+                        ) {
+                            if (!showAvatar && headerText.isNotEmpty()) {
+                                Text(
+                                    text = headerText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(bottom = 4.dp),
+                                )
+                            }
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val maxBubbleWidth = maxWidth * 0.85f
+                                if (imageUrl != null) {
+                                    BubbleSideTimestampRow(
+                                        timestampLabel = sideTimestampText,
+                                        showTimestamp = sideTimestampText.isNotEmpty(),
+                                        alignEnd = false,
+                                    ) {
+                                        AsyncImage(
+                                            model = Uri.parse(imageUrl),
+                                            contentDescription = "Image from AI",
+                                            modifier =
+                                                Modifier
+                                                    .widthIn(max = maxBubbleWidth)
+                                                    .heightIn(max = 80.dp)
+                                                    .clip(RoundedCornerShape(16.dp)),
+                                            contentScale = ContentScale.Fit,
+                                        )
+                                    }
+                                } else {
+                                    SegmentedAiMessageContent(
+                                        segments = restSegments,
+                                        isStreaming = isStreaming,
+                                        streamingBodyKey = streamingBodyKey,
+                                        maxBubbleWidth = maxBubbleWidth,
+                                        textColor = textColor,
+                                        backgroundColor = backgroundColor,
+                                        shape = shape,
+                                        contentPaddingStart = contentPaddingStart,
+                                        contentPaddingEnd = contentPaddingEnd,
+                                        contentPaddingVertical = contentPaddingVertical,
+                                        minBubbleHeight = minBubbleHeight,
+                                        sideLayout = true,
+                                        timestampLabel = sideTimestampText,
+                                        imageStyle = imageStyle,
+                                        enableWaterGlass = waterGlassEnabled,
+                                        enableLiquidGlass = liquidGlassEnabled,
+                                        enableDialogs = enableDialogs,
+                                        xmlRenderer = xmlRenderer,
+                                        nodeGrouper = nodeGrouper,
+                                        onLinkClick = onLinkClick,
+                                        roleName = roleName,
+                                        tagOutcomes = tagOutcomes,
+                                        serverConfirmedAbsent = serverConfirmedAbsent,
+                                        editTagsSupported = editTagsSupported,
+                                        taskResults = taskResults,
+                                        onRefreshTasks = onRefreshTasks,
+                                        onSegmentLongPress = onSegmentLongPress,
+                                    )
+                                }
+                            }
+                        }
+                        if (showAvatar) {
+                            BubbleSideAvatarColumn(
+                                name = headerText,
+                                nameColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.TopStart),
+                            ) { avatar() }
+                        }
+                    }
                 }
             }
         }
+
     }
 }
 
