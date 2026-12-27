@@ -162,7 +162,7 @@ jobs:
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
           ./gradlew \
-            --offline --no-daemon --console=plain --no-build-cache --no-watch-fs \
+            --no-daemon --console=plain --no-build-cache --no-watch-fs \
             -PenableShareProbe=true \
             -I 构建输入/w55-lovme.init.gradle \
             -I 构建输入/w55-local-maven.init.gradle \
