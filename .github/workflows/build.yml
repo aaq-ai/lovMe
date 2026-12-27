@@ -1,0 +1,159 @@
+name: build
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/src/main/res/**'
+      - '构建输入/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 11076708
+
+      - name: Install Android SDK components
+        run: |
+          set -e
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+
+      - name: Download source zip
+        run: |
+          set -e
+          curl -sSL --retry 10 -o /tmp/src.zip "https://github.com/fanqixuan1116/xiaowo/releases/download/v1.12.54/xiaowo-source-v1.12.54.zip"
+          echo "4dffb3a9037ec03f0c74df074f1f718d80875802feb364060e1141c78b25c258  /tmp/src.zip" | sha256sum -c -
+          mkdir -p /tmp/src
+          unzip -q /tmp/src.zip -d /tmp/src
+          cp -a /tmp/src/小窝-v1.12.54-完整源码/. .
+
+      - name: Apply overlay
+        run: cp -a app/. app_overlay_backup && cp -a app/src/main/res/. app/src/main/res/ 2>/dev/null || true
+
+      - name: Patch app name
+        run: |
+          sed -i 's|resValue("string", "app_name", "小窝")|resValue("string", "app_name", "lovme")|g' app/build.gradle.kts
+          grep -n 'resValue.*app_name' app/build.gradle.kts
+
+      - name: Prepare STT models
+        run: |
+          set -e
+          mkdir -p app/build/generated/stt-model-assets
+          cp -a 构建输入/stt-model-assets/. app/build/generated/stt-model-assets/
+
+      - name: Prepare native dependencies
+        run: |
+          set -e
+          mkdir -p native-deps
+          cd native-deps
+          curl -sSL -o mnn.tar.gz "https://github.com/alibaba/MNN/archive/d407447ed56c4121a11ccbd266dc184ca1ead0c2.tar.gz"
+          curl -sSL -o llama.tar.gz "https://github.com/ggml-org/llama.cpp/archive/720d7fa4097f76e5d0eade5a92c1df87c1faf9d9.tar.gz"
+          curl -sSL -o ncnn.tar.gz "https://github.com/Tencent/ncnn/archive/175d4c2a4ee6ca220336d557ddc6c3e947d4ec61.tar.gz"
+          curl -sSL -o sherpa_ncnn.tar.gz "https://github.com/k2-fsa/sherpa-ncnn/archive/c61e50d61e9fbed5972afa4d95bc560e168affe2.tar.gz"
+          curl -sSL -o openfst.tar.gz "https://github.com/csukuangfj/openfst/archive/refs/tags/sherpa-onnx-2024-06-19.tar.gz"
+          curl -sSL -o kaldi_native_fbank.tar.gz "https://github.com/csukuangfj/kaldi-native-fbank/archive/refs/tags/v1.22.3.tar.gz"
+          curl -sSL -o kaldifst.tar.gz "https://github.com/k2-fsa/kaldifst/archive/refs/tags/v1.7.17.tar.gz"
+          curl -sSL -o kissfft.zip "https://github.com/mborgerding/kissfft/archive/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec.zip"
+          curl -sSL -o quickjs.tar.gz "https://github.com/bellard/quickjs/archive/2833510432045f72915919cef680ba59e5153b16.tar.gz"
+          curl -sSL -o saba.tar.gz "https://github.com/benikabocha/saba/archive/29b8efa8b31c8e746f9a88020fb0ad9dcdcf3332.tar.gz"
+          curl -sSL -o bullet3.tar.gz "https://github.com/bulletphysics/bullet3/archive/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb.tar.gz"
+          curl -sSL -o kleidiai.tar.gz "https://github.com/ARM-software/kleidiai/archive/fa0a8e861d58451e0a3a0d1588bc0d49bad23743.tar.gz"
+          curl -sSL -o ufbx.tar.gz "https://github.com/ufbx/ufbx/archive/11d3539f95bd65216549f2a961fb3f087c6df800.tar.gz"
+          curl -sSL -o wamr.tar.gz "https://github.com/bytecodealliance/wasm-micro-runtime/archive/48381c35ebebc5349b52b362f464874672cd38bb.tar.gz"
+          curl -sSL -o dragonbones.tar.gz "https://github.com/DragonBones/DragonBonesCPP/archive/f696143045e07b7c4c4590bdd95534e9e8074b37.tar.gz"
+          curl -sSL -o json.tar.gz "https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz"
+          for t in *.tar.gz; do [ -f "$t" ] && tar -xf "$t" --strip-components=1 -C $(basename "$t" .tar.gz)_tmp && mv $(basename "$t" .tar.gz)_tmp $(basename "$t" .tar.gz) && rm -rf $(basename "$t" .tar.gz)_tmp "$t"; done
+          mv llama.cpp llama_cpp 2>/dev/null || true
+          mv sherpa-ncnn sherpa_ncnn 2>/dev/null || true
+          mv kaldi-native-fbank kaldi_native_fbank 2>/dev/null || true
+          mv wasm-micro-runtime wamr 2>/dev/null || true
+          mv DragonBonesCPP dragonbones_cpp 2>/dev/null || true
+          [ -f kissfft.zip ] && unzip -q kissfft.zip && mv kissfft-* kissfft && rm kissfft.zip
+          cd ..
+          cmake -DNCNN_SOURCE_DIR=$(pwd)/native-deps/ncnn -P app/src/main/cpp/cmake/patch-ncnn.cmake 2>/dev/null || true
+          cmake -DOPENFST_SOURCE_DIR=$(pwd)/native-deps/openfst -P app/src/main/cpp/cmake/patch-openfst.cmake 2>/dev/null || true
+          ls native-deps
+
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair -v \
+            -storetype JKS \
+            -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -storepass lovme123 \
+            -keypass lovme123 \
+            -alias lovme \
+            -keystore keystore.jks \
+            -dname "CN=lovme, OU=lovme, O=lovme, L=Hengyang, ST=Hunan, C=CN"
+          cat > local.properties <<EOF
+          RELEASE_STORE_FILE=$GITHUB_WORKSPACE/keystore.jks
+          RELEASE_STORE_PASSWORD=lovme123
+          RELEASE_KEY_ALIAS=lovme
+          RELEASE_KEY_PASSWORD=lovme123
+          EOF
+
+      - name: Build APK
+        run: |
+          set -e
+          chmod +x gradlew
+          ./gradlew \
+            --offline --no-daemon --console=plain --no-build-cache --no-watch-fs \
+            -PenableShareProbe=true \
+            -I 构建输入/w55-lovme.init.gradle \
+            -I 构建输入/w55-local-maven.init.gradle \
+            -I 构建输入/w55-assemble-maven.init.gradle \
+            -I 构建输入/w55-xiaowo-native.init.gradle \
+            -Pw55LocalMavenRepo=$GITHUB_WORKSPACE/构建输入/本地Maven仓库 \
+            -Pw55AssembleMavenRepo=$GITHUB_WORKSPACE/构建输入/组包Maven仓库 \
+            -Pw55AssembleMavenList=$GITHUB_WORKSPACE/构建输入/组包仓库限定.txt \
+            -PxiaowoNativeDepRoot=$GITHUB_WORKSPACE/native-deps \
+            :app:assembleShareProbe 2>&1 | tail -80
+
+      - name: Sign APK
+        run: |
+          APK=$(ls app/build/outputs/apk/shareProbe/*.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "No APK found"; exit 1; fi
+          $ANDROID_HOME/build-tools/36.0.0/apksigner sign \
+            --ks keystore.jks \
+            --ks-key-alias lovme \
+            --ks-pass pass:lovme123 \
+            --key-pass pass:lovme123 \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out lovme-signed.apk \
+            "$APK"
+          ls -la lovme-signed.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lovme-apk
+          path: lovme-signed.apk
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-${{ github.run_number }}
+          name: lovme build ${{ github.run_number }}
+          draft: false
+          prerelease: true
+          files: lovme-signed.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
