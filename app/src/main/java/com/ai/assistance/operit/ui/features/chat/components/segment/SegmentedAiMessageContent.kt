@@ -101,6 +101,8 @@ import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BUBBLE_
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleImageBackgroundSurface
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleImageStyleConfig
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleSideAvatarColumn
+import com.ai.assistance.operit.ui.features.chat.components.style.bubble.LovmeAvatar
+import com.ai.assistance.operit.data.preferences.LocalThemePreferenceSnapshot
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleSideTimestampRow
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.bubbleTextMinHeightDp
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.bubbleVerticalPaddingDp
@@ -1542,28 +1544,26 @@ internal fun SegmentedAiMessageLayout(
         bubbleTextMinHeightDp(themeSnapshot.bubbleContentPaddingVertical)
     val avatarModifier =
         Modifier
-            .size(BUBBLE_SIDE_AVATAR_SIZE_DP.dp)
-            .clip(avatarShape)
+            .size(LocalThemePreferenceSnapshot.current.avatarDiameterDp.dp)
             .combinedClickable(
                 onClick = {},
                 onLongClick = { onAvatarLongPress?.invoke() },
             )
     val avatar: @Composable () -> Unit = {
-        if (!avatarUri.isNullOrEmpty()) {
-            Image(
-                painter = rememberAsyncImagePainter(model = Uri.parse(avatarUri)),
-                contentDescription = "AI Avatar",
-                modifier = avatarModifier,
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Default.Assistant,
-                contentDescription = "AI Avatar",
-                modifier = avatarModifier,
-                tint = MaterialTheme.colorScheme.secondary,
-            )
-        }
+        LovmeAvatar(
+            uri = avatarUri,
+            shape = avatarShape,
+            contentDescription = "AI Avatar",
+            modifier = avatarModifier,
+            fallback = {
+                Icon(
+                    imageVector = Icons.Default.Assistant,
+                    contentDescription = "AI Avatar",
+                    modifier = Modifier.fillMaxSize(),
+                    tint = MaterialTheme.colorScheme.secondary,
+                )
+            },
+        )
     }
 
     Column(
