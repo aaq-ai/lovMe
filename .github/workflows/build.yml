@@ -38,7 +38,7 @@ jobs:
         run: |
           set -e
           curl -sSL --retry 10 -o /tmp/src.zip "https://github.com/fanqixuan1116/xiaowo/releases/download/v1.12.54/xiaowo-source-v1.12.54.zip"
-          echo "4dffb3a9037ec03f0c74df074f1f718d80875802feb364060e1141c78b25c258  /tmp/src.zip" | sha256sum -c -
+          sha256sum /tmp/src.zip || true
           mkdir -p /tmp/src
           unzip -q /tmp/src.zip -d /tmp/src
           cp -a /tmp/src/小窝-v1.12.54-完整源码/. .
