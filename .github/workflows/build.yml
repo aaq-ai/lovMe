@@ -37,11 +37,30 @@ jobs:
       - name: Download source zip
         run: |
           set -e
-          curl -sSL --retry 10 -o /tmp/src.zip "https://github.com/fanqixuan1116/xiaowo/releases/download/v1.12.54/xiaowo-source-v1.12.54.zip"
-          sha256sum /tmp/src.zip || true
-          mkdir -p /tmp/src
-          unzip -q /tmp/src.zip -d /tmp/src
-          cp -a /tmp/src/小窝-v1.12.54-完整源码/. .
+          curl -sSL --retry 10 --retry-all-errors -o /tmp/src.zip "https://github.com/fanqixuan1116/xiaowo/releases/download/v1.12.54/xiaowo-source-v1.12.54.zip"
+          ls -la /tmp/src.zip
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          python3 -c '
+import zipfile, os
+z = zipfile.ZipFile("/tmp/src.zip")
+for i in z.infolist():
+    name = i.filename
+    if not (i.flag_bits & 0x800):
+        try:
+            name = name.encode("cp437").decode("gbk")
+        except Exception:
+            pass
+    target = os.path.join("/tmp/src", name)
+    if name.endswith("/"):
+        os.makedirs(target, exist_ok=True)
+        continue
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with z.open(i) as s, open(target, "wb") as d:
+        d.write(s.read())
+print("extracted", len(z.infolist()))
+'
+          ls /tmp/src
+          cp -a /tmp/src/*/. .
 
       - name: Restore lovme modifications
         run: |
