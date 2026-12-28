@@ -139,16 +139,23 @@ jobs:
           cmake -DOPENFST_SOURCE_DIR=$(pwd)/native-deps/openfst -P app/src/main/cpp/cmake/patch-openfst.cmake || true
 
       - name: Generate signing keystore
+        env:
+          KS_B64: ${{ secrets.LOVME_KEYSTORE_B64 }}
         run: |
-          keytool -genkeypair -v \
-            -storetype JKS \
-            -keyalg RSA -keysize 2048 \
-            -validity 10000 \
-            -storepass lovme123 \
-            -keypass lovme123 \
-            -alias lovme \
-            -keystore keystore.jks \
-            -dname "CN=lovme, OU=lovme, O=lovme, L=Hengyang, ST=Hunan, C=CN"
+          if [ -n "$KS_B64" ]; then
+            printf '%s' "$KS_B64" | base64 -d > keystore.jks
+            echo "using persisted keystore"
+          else
+            keytool -genkeypair -v \
+              -storetype JKS \
+              -keyalg RSA -keysize 2048 \
+              -validity 10000 \
+              -storepass lovme123 \
+              -keypass lovme123 \
+              -alias lovme \
+              -keystore keystore.jks \
+              -dname "CN=lovme, OU=lovme, O=lovme, L=Hengyang, ST=Hunan, C=CN"
+          fi
           cat > local.properties <<EOF
           RELEASE_STORE_FILE=$GITHUB_WORKSPACE/keystore.jks
           RELEASE_STORE_PASSWORD=lovme123
