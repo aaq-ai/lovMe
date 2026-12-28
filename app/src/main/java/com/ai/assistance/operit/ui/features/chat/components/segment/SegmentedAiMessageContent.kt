@@ -1572,7 +1572,6 @@ internal fun SegmentedAiMessageLayout(
         bubbleTextMinHeightDp(themeSnapshot.bubbleContentPaddingVertical)
     val avatarModifier =
         Modifier
-            .size(LocalThemePreferenceSnapshot.current.avatarDiameterDp.dp)
             .combinedClickable(
                 onClick = {},
                 onLongClick = { onAvatarLongPress?.invoke() },
