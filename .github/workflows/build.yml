@@ -200,6 +200,8 @@ jobs:
             --out lovme-signed.apk \
             "$APK"
           ls -la lovme-signed.apk
+          sha256sum lovme-signed.apk
+          "$APKSIGNER" verify --verbose --print-certs lovme-signed.apk | head -20
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
