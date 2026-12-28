@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -102,7 +103,6 @@ import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleI
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleImageStyleConfig
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleSideAvatarColumn
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.LovmeAvatar
-import com.ai.assistance.operit.data.preferences.LocalThemePreferenceSnapshot
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleSideTimestampRow
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.bubbleTextMinHeightDp
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.bubbleVerticalPaddingDp
