@@ -440,7 +440,32 @@ internal fun rememberThemeSettingsChatRuntime(
     val avatarImagePicker =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null) {
-                launchAvatarCrop(uri)
+                if (avatarPickerMode == ThemeSettingsAvatarPickerMode.FRAME) {
+                    // 头像框不裁剪：裁剪会把 GIF/APNG 压成静态 PNG
+                    state.scope.launch {
+                        val internalUri =
+                            FileUtils.copyFileToInternalStorage(
+                                context,
+                                uri,
+                                avatarPickerMode.uniqueName,
+                            )
+                        if (internalUri != null) {
+                            state.editorSession.registerStagedAsset(internalUri.toString())
+                            state.editorSession.setOptionalString(
+                                "avatar_frame_uri",
+                                internalUri.toString(),
+                            )
+                        } else {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.theme_copy_failed),
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    }
+                } else {
+                    launchAvatarCrop(uri)
+                }
             }
         }
 
@@ -674,6 +699,7 @@ internal fun ThemeSettingsChatTab(
         avatarFrameOffsetXInput = avatarFrameOffsetXInput,
         avatarFrameOffsetYInput = avatarFrameOffsetYInput,
         previewUserAvatarUri = userAvatarUriInput ?: globalUserAvatarUriInput,
+        previewAiAvatarUri = aiAvatarUriInput,
         avatarImagePicker = runtime.avatarImagePicker,
         onAvatarPickerModeChange = runtime.onAvatarPickerModeChange,
     )

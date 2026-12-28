@@ -279,6 +279,7 @@ internal fun ThemeSettingsAvatarSection(
     avatarFrameOffsetXInput: Float,
     avatarFrameOffsetYInput: Float,
     previewUserAvatarUri: String?,
+    previewAiAvatarUri: String?,
     avatarImagePicker: ManagedActivityResultLauncher<String, Uri?>,
     onAvatarPickerModeChange: (String) -> Unit,
 ) {
@@ -426,19 +427,34 @@ internal fun ThemeSettingsAvatarSection(
                 modifier = Modifier.padding(bottom = 8.dp),
             )
 
-            Box(
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                contentAlignment = Alignment.Center,
+                horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                LovmeAvatarPreview(
-                    avatarUri = previewUserAvatarUri,
-                    diameterDp = avatarDiameterInput,
-                    frameUri = avatarFrameUriInput,
-                    ratioPercent = avatarFrameRatioInput,
-                    offsetXDp = avatarFrameOffsetXInput,
-                    offsetYDp = avatarFrameOffsetYInput,
-                    shape = if (avatarShapeInput == UserPreferencesManager.AVATAR_SHAPE_SQUARE) RoundedCornerShape(avatarCornerRadiusInput.dp) else CircleShape,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = "用户", style = MaterialTheme.typography.labelSmall)
+                    LovmeAvatarPreview(
+                        avatarUri = previewUserAvatarUri,
+                        diameterDp = avatarDiameterInput,
+                        frameUri = avatarFrameUriInput,
+                        ratioPercent = avatarFrameRatioInput,
+                        offsetXDp = avatarFrameOffsetXInput,
+                        offsetYDp = avatarFrameOffsetYInput,
+                        shape = if (avatarShapeInput == UserPreferencesManager.AVATAR_SHAPE_SQUARE) RoundedCornerShape(avatarCornerRadiusInput.dp) else CircleShape,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = "角色卡", style = MaterialTheme.typography.labelSmall)
+                    LovmeAvatarPreview(
+                        avatarUri = previewAiAvatarUri,
+                        diameterDp = avatarDiameterInput,
+                        frameUri = avatarFrameUriInput,
+                        ratioPercent = avatarFrameRatioInput,
+                        offsetXDp = avatarFrameOffsetXInput,
+                        offsetYDp = avatarFrameOffsetYInput,
+                        shape = if (avatarShapeInput == UserPreferencesManager.AVATAR_SHAPE_SQUARE) RoundedCornerShape(avatarCornerRadiusInput.dp) else CircleShape,
+                    )
+                }
             }
 
             Text(
