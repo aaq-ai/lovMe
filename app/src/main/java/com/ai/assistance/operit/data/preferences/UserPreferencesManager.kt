@@ -297,6 +297,7 @@ class UserPreferencesManager private constructor(private val context: Context) {
         private val KEY_AVATAR_SHAPE = stringPreferencesKey("avatar_shape")
         private val KEY_AVATAR_CORNER_RADIUS = floatPreferencesKey("avatar_corner_radius")
         private val KEY_AVATAR_FRAME_URI = stringPreferencesKey("avatar_frame_uri")
+        private val KEY_AVATAR_FRAME_AI_URI = stringPreferencesKey("avatar_frame_ai_uri")
         private val KEY_AVATAR_DIAMETER_DP = floatPreferencesKey("avatar_diameter_dp")
         private val KEY_AVATAR_FRAME_RATIO_PERCENT = floatPreferencesKey("avatar_frame_ratio_percent")
         private val KEY_AVATAR_FRAME_OFFSET_X_DP = floatPreferencesKey("avatar_frame_offset_x_dp")
@@ -811,7 +812,7 @@ class UserPreferencesManager private constructor(private val context: Context) {
     private fun getAllStringThemeKeys(): List<Preferences.Key<String>> {
         return listOf(
             THEME_MODE, BACKGROUND_IMAGE_URI, BACKGROUND_MEDIA_TYPE, APP_BAR_CONTENT_COLOR_MODE,
-            CHAT_STYLE, KEY_CUSTOM_USER_AVATAR_URI, KEY_CUSTOM_AI_AVATAR_URI, KEY_AVATAR_SHAPE, KEY_AVATAR_FRAME_URI,
+            CHAT_STYLE, KEY_CUSTOM_USER_AVATAR_URI, KEY_CUSTOM_AI_AVATAR_URI, KEY_AVATAR_SHAPE, KEY_AVATAR_FRAME_URI, KEY_AVATAR_FRAME_AI_URI,
             KEY_ON_COLOR_MODE, KEY_CUSTOM_CHAT_TITLE, INPUT_STYLE, FONT_TYPE, SYSTEM_FONT_NAME,
             CUSTOM_FONT_PATH, BUBBLE_USER_FONT_TYPE, BUBBLE_USER_SYSTEM_FONT_NAME,
             BUBBLE_USER_CUSTOM_FONT_PATH, BUBBLE_AI_FONT_TYPE, BUBBLE_AI_SYSTEM_FONT_NAME,

@@ -262,6 +262,7 @@ data class ThemePreferenceSnapshot(
     val customUserAvatarUri: String? get() = values.string("custom_user_avatar_uri")
     val avatarDiameterDp: Float get() = values.requiredFloat("avatar_diameter_dp")
     val avatarFrameUri: String? get() = values.string("avatar_frame_uri")
+    val avatarFrameAiUri: String? get() = values.string("avatar_frame_ai_uri")
     val avatarFrameRatioPercent: Float get() = values.requiredFloat("avatar_frame_ratio_percent")
     val avatarFrameOffsetXDp: Float get() = values.requiredFloat("avatar_frame_offset_x_dp")
     val avatarFrameOffsetYDp: Float get() = values.requiredFloat("avatar_frame_offset_y_dp")

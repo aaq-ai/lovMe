@@ -275,6 +275,7 @@ internal fun ThemeSettingsAvatarSection(
     avatarCornerRadiusInput: Float,
     avatarDiameterInput: Float,
     avatarFrameUriInput: String?,
+    avatarFrameAiUriInput: String?,
     avatarFrameRatioInput: Float,
     avatarFrameOffsetXInput: Float,
     avatarFrameOffsetYInput: Float,
@@ -448,7 +449,7 @@ internal fun ThemeSettingsAvatarSection(
                     LovmeAvatarPreview(
                         avatarUri = previewAiAvatarUri,
                         diameterDp = avatarDiameterInput,
-                        frameUri = avatarFrameUriInput,
+                        frameUri = avatarFrameAiUriInput,
                         ratioPercent = avatarFrameRatioInput,
                         offsetXDp = avatarFrameOffsetXInput,
                         offsetYDp = avatarFrameOffsetYInput,
@@ -477,11 +478,24 @@ internal fun ThemeSettingsAvatarSection(
                 OutlinedButton(onClick = {
                     onAvatarPickerModeChange("frame")
                     avatarImagePicker.launch("image/*")
-                }) { Text("选择头像框") }
+                }) { Text("用户头像框") }
                 OutlinedButton(
                     onClick = { editorSession.setOptionalString("avatar_frame_uri", null) },
                     enabled = avatarFrameUriInput != null,
-                ) { Text("清除头像框") }
+                ) { Text("清除") }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(onClick = {
+                    onAvatarPickerModeChange("frame_ai")
+                    avatarImagePicker.launch("image/*")
+                }) { Text("角色卡头像框") }
+                OutlinedButton(
+                    onClick = { editorSession.setOptionalString("avatar_frame_ai_uri", null) },
+                    enabled = avatarFrameAiUriInput != null,
+                ) { Text("清除") }
             }
             Text(
                 text = "支持 PNG / APNG / GIF / WebP / JPG，原图不超过 20 MB。",

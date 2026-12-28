@@ -213,6 +213,7 @@ internal fun LovmeAvatar(
     uri: String?,
     shape: Shape,
     contentDescription: String,
+    useAiFrame: Boolean = false,
     modifier: Modifier = Modifier,
     fallback: @Composable () -> Unit,
 ) {
@@ -232,7 +233,7 @@ internal fun LovmeAvatar(
                 fallback()
             }
         }
-        val frame = snap.avatarFrameUri
+        val frame = if (useAiFrame) snap.avatarFrameAiUri else snap.avatarFrameUri
         if (!frame.isNullOrEmpty()) {
             val frameSize = diameter * snap.avatarFrameRatioPercent / 100f
             AsyncImage(

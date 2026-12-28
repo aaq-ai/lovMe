@@ -55,7 +55,8 @@ private enum class ThemeSettingsAvatarPickerMode(val uniqueName: String) {
     USER("user_avatar"),
     AI("ai_avatar"),
     GLOBAL_USER("global_user_avatar"),
-    FRAME("avatar_frame");
+    FRAME("avatar_frame"),
+    FRAME_AI("avatar_frame_ai");
 
     companion object {
         fun fromKey(key: String): ThemeSettingsAvatarPickerMode =
@@ -64,6 +65,7 @@ private enum class ThemeSettingsAvatarPickerMode(val uniqueName: String) {
                 "ai" -> AI
                 "global_user" -> GLOBAL_USER
                 "frame" -> FRAME
+                "frame_ai" -> FRAME_AI
                 else -> error("Unsupported avatar picker mode: $key")
             }
     }
@@ -383,6 +385,13 @@ internal fun rememberThemeSettingsChatRuntime(
                                     internalUri.toString(),
                                 )
                             }
+                            ThemeSettingsAvatarPickerMode.FRAME_AI -> {
+                                state.editorSession.registerStagedAsset(internalUri.toString())
+                                state.editorSession.setOptionalString(
+                                    "avatar_frame_ai_uri",
+                                    internalUri.toString(),
+                                )
+                            }
                             ThemeSettingsAvatarPickerMode.GLOBAL_USER -> {
                                 AppLogger.d(
                                     "ThemeSettings",
@@ -440,7 +449,7 @@ internal fun rememberThemeSettingsChatRuntime(
     val avatarImagePicker =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null) {
-                if (avatarPickerMode == ThemeSettingsAvatarPickerMode.FRAME) {
+                if (avatarPickerMode == ThemeSettingsAvatarPickerMode.FRAME || avatarPickerMode == ThemeSettingsAvatarPickerMode.FRAME_AI) {
                     // 头像框不裁剪：裁剪会把 GIF/APNG 压成静态 PNG
                     state.scope.launch {
                         val internalUri =
@@ -452,7 +461,7 @@ internal fun rememberThemeSettingsChatRuntime(
                         if (internalUri != null) {
                             state.editorSession.registerStagedAsset(internalUri.toString())
                             state.editorSession.setOptionalString(
-                                "avatar_frame_uri",
+                                if (avatarPickerMode == ThemeSettingsAvatarPickerMode.FRAME_AI) "avatar_frame_ai_uri" else "avatar_frame_uri",
                                 internalUri.toString(),
                             )
                         } else {
@@ -573,6 +582,7 @@ internal fun ThemeSettingsChatTab(
     val avatarCornerRadiusInput = values.requiredFloat("avatar_corner_radius")
     val avatarDiameterInput = values.requiredFloat("avatar_diameter_dp")
     val avatarFrameUriInput = values.string("avatar_frame_uri")
+    val avatarFrameAiUriInput = values.string("avatar_frame_ai_uri")
     val avatarFrameRatioInput = values.requiredFloat("avatar_frame_ratio_percent")
     val avatarFrameOffsetXInput = values.requiredFloat("avatar_frame_offset_x_dp")
     val avatarFrameOffsetYInput = values.requiredFloat("avatar_frame_offset_y_dp")
@@ -695,6 +705,7 @@ internal fun ThemeSettingsChatTab(
         avatarCornerRadiusInput = avatarCornerRadiusInput,
         avatarDiameterInput = avatarDiameterInput,
         avatarFrameUriInput = avatarFrameUriInput,
+        avatarFrameAiUriInput = avatarFrameAiUriInput,
         avatarFrameRatioInput = avatarFrameRatioInput,
         avatarFrameOffsetXInput = avatarFrameOffsetXInput,
         avatarFrameOffsetYInput = avatarFrameOffsetYInput,

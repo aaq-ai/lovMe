@@ -1571,6 +1571,7 @@ internal fun SegmentedAiMessageLayout(
             uri = avatarUri,
             shape = avatarShape,
             contentDescription = "AI Avatar",
+            useAiFrame = true,
             modifier = avatarModifier,
             fallback = {
                 Icon(

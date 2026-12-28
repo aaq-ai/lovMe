@@ -707,10 +707,6 @@ fun BubbleUserMessageComposable(
                     messageBlocks()
                 }
                 if (sideAvatarVisible) {
-                    val sideAvatarModifier =
-                        Modifier
-                            .size(BUBBLE_SIDE_AVATAR_SIZE_DP.dp)
-                            .clip(avatarShape)
                     BubbleSideAvatarColumn(
                         name = if (sideNameVisible) resolvedDisplayName.orEmpty() else "",
                         nameColor =
@@ -724,27 +720,26 @@ fun BubbleUserMessageComposable(
                         onTimestampClick = { showTimeInjection = true },
                         modifier = Modifier.align(Alignment.TopEnd),
                     ) {
-                        if (!avatarUri.isNullOrEmpty()) {
-                            Image(
-                                painter = rememberAsyncImagePainter(model = Uri.parse(avatarUri)),
-                                contentDescription = "User Avatar",
-                                modifier = sideAvatarModifier,
-                                contentScale = ContentScale.Crop,
-                            )
-                        } else {
-                            Icon(
-                                imageVector =
-                                    if (isProxySender) Icons.Default.Assistant else Icons.Default.Person,
-                                contentDescription = "User Avatar",
-                                modifier = sideAvatarModifier,
-                                tint =
-                                    if (isProxySender) {
-                                        MaterialTheme.colorScheme.secondary
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    },
-                            )
-                        }
+                        LovmeAvatar(
+                            uri = avatarUri,
+                            shape = avatarShape,
+                            contentDescription = "User Avatar",
+                            useAiFrame = false,
+                            fallback = {
+                                Icon(
+                                    imageVector =
+                                        if (isProxySender) Icons.Default.Assistant else Icons.Default.Person,
+                                    contentDescription = "User Avatar",
+                                    modifier = Modifier.fillMaxSize(),
+                                    tint =
+                                        if (isProxySender) {
+                                            MaterialTheme.colorScheme.secondary
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                )
+                            },
+                        )
                     }
                 }
             }
