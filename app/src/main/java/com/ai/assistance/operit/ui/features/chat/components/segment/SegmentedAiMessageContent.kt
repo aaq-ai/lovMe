@@ -98,6 +98,8 @@ import com.ai.assistance.operit.ui.common.markdown.StreamMarkdownRenderer
 import com.ai.assistance.operit.ui.common.markdown.StreamMarkdownRendererState
 import com.ai.assistance.operit.ui.common.markdown.XmlContentRenderer
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BUBBLE_SIDE_AVATAR_COLUMN_DP
+import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BUBBLE_SIDE_AVATAR_GAP_DP
+import com.ai.assistance.operit.ui.features.chat.components.style.bubble.lovmeAvatarColumnWidthDp
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BUBBLE_SIDE_AVATAR_SIZE_DP
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleImageBackgroundSurface
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleImageStyleConfig
@@ -219,6 +221,7 @@ internal fun SegmentedAiMessageContent(
      */
     onSegmentLongPress: ((String) -> Unit)? = null,
     segmentAvatarColumn: (@Composable () -> Unit)? = null,
+    segmentAvatarTopOffset: Dp = 0.dp,
 ) {
     val waterGlassEnabled = enableWaterGlass && isWaterGlassSupported()
     val liquidGlassEnabled = !waterGlassEnabled && enableLiquidGlass && isLiquidGlassSupported()
@@ -286,7 +289,11 @@ internal fun SegmentedAiMessageContent(
                                         verticalAlignment = Alignment.Top,
                                     ) {
                                         segmentAvatarColumn()
-                                        Box(modifier = Modifier.weight(1f, fill = false)) { bodyBubble() }
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f, fill = false)
+                                                .padding(top = segmentAvatarTopOffset),
+                                        ) { bodyBubble() }
                                     }
                                 } else if (
                                     sideLayout &&
@@ -384,7 +391,11 @@ internal fun SegmentedAiMessageContent(
                                 verticalAlignment = Alignment.Top,
                             ) {
                                 segmentAvatarColumn()
-                                Box(modifier = Modifier.weight(1f, fill = false)) { stickerBubble() }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f, fill = false)
+                                        .padding(top = segmentAvatarTopOffset),
+                                ) { stickerBubble() }
                             }
                         } else if (
                             sideLayout &&
@@ -1686,13 +1697,21 @@ internal fun SegmentedAiMessageLayout(
                 } else {
                     null
                 }
+            val avatarNameTopOffset: Dp =
+                if (showAvatar && headerText.isNotEmpty()) {
+                    with(LocalDensity.current) {
+                        MaterialTheme.typography.labelSmall.lineHeight.toDp()
+                    } + 2.dp
+                } else {
+                    0.dp
+                }
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (leadingProcess.isNotEmpty()) {
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = if (showAvatar) BUBBLE_SIDE_AVATAR_COLUMN_DP.dp else 0.dp),
+                            .padding(start = if (showAvatar) (lovmeAvatarColumnWidthDp() + BUBBLE_SIDE_AVATAR_GAP_DP).dp else 0.dp),
                     ) {
                         val processMaxWidth = maxWidth * 0.85f
                         leadingProcess.forEachIndexed { index, segment ->
@@ -1753,7 +1772,7 @@ internal fun SegmentedAiMessageLayout(
                     } else {
                         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                             val maxBubbleWidth =
-                                (maxWidth - if (showAvatar) BUBBLE_SIDE_AVATAR_COLUMN_DP.dp else 0.dp) * 0.92f
+                                (maxWidth - if (showAvatar) (lovmeAvatarColumnWidthDp() + BUBBLE_SIDE_AVATAR_GAP_DP).dp else 0.dp) * 0.92f
                             SegmentedAiMessageContent(
                                 segments = restSegments,
                                 isStreaming = isStreaming,
@@ -1783,6 +1802,7 @@ internal fun SegmentedAiMessageLayout(
                                 onRefreshTasks = onRefreshTasks,
                                 onSegmentLongPress = onSegmentLongPress,
                                 segmentAvatarColumn = avatarSlot,
+                                segmentAvatarTopOffset = avatarNameTopOffset,
                             )
                         }
                     }

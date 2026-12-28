@@ -34,6 +34,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -679,7 +680,17 @@ fun BubbleUserMessageComposable(
                             .padding(
                                 end =
                                     if (sideAvatarReserved) {
-                                        BUBBLE_SIDE_AVATAR_COLUMN_DP.dp
+                                        (lovmeAvatarColumnWidthDp() + BUBBLE_SIDE_AVATAR_GAP_DP).dp
+                                    } else {
+                                        0.dp
+                                    },
+                                top =
+                                    if (sideAvatarVisible && sideNameVisible &&
+                                        resolvedDisplayName.orEmpty().isNotEmpty()
+                                    ) {
+                                        with(LocalDensity.current) {
+                                            MaterialTheme.typography.labelSmall.lineHeight.toDp()
+                                        } + 2.dp
                                     } else {
                                         0.dp
                                     },

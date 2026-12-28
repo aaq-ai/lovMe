@@ -111,7 +111,7 @@ internal fun BubbleSideAvatarColumn(
 ) {
     // lovme：名字在头像上方，时间在头像下方；时间保留点击（额外信息注入）。
     Column(
-        modifier = modifier.width(BUBBLE_SIDE_NAME_WIDTH_DP.dp),
+        modifier = modifier.width(lovmeAvatarColumnWidthDp().dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (name.isNotEmpty()) {
@@ -219,23 +219,26 @@ internal fun LovmeAvatar(
 ) {
     val snap = LocalThemePreferenceSnapshot.current
     val diameter = snap.avatarDiameterDp
-    val boxModifier = modifier.size(diameter.dp)
-    Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
-        if (!uri.isNullOrEmpty()) {
-            Image(
-                painter = rememberAsyncImagePainter(model = Uri.parse(uri)),
-                contentDescription = contentDescription,
-                modifier = Modifier.fillMaxSize().clip(shape),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxSize().clip(shape), contentAlignment = Alignment.Center) {
+    val frame = if (useAiFrame) snap.avatarFrameAiUri else snap.avatarFrameUri
+    val frameSize = diameter * snap.avatarFrameRatioPercent / 100f
+    val outerSize = maxOf(diameter, frameSize)
+    Box(modifier = modifier.size(outerSize.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size(diameter.dp).clip(shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!uri.isNullOrEmpty()) {
+                Image(
+                    painter = rememberAsyncImagePainter(model = Uri.parse(uri)),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
                 fallback()
             }
         }
-        val frame = if (useAiFrame) snap.avatarFrameAiUri else snap.avatarFrameUri
         if (!frame.isNullOrEmpty()) {
-            val frameSize = diameter * snap.avatarFrameRatioPercent / 100f
             AsyncImage(
                 model = frame,
                 contentDescription = null,
@@ -246,4 +249,13 @@ internal fun LovmeAvatar(
             )
         }
     }
+}
+
+/** 头像列应占宽度：名字列 48dp、头像直径、头像框尺寸三者取大。 */
+@Composable
+internal fun lovmeAvatarColumnWidthDp(): Float {
+    val snap = LocalThemePreferenceSnapshot.current
+    val d = snap.avatarDiameterDp
+    val f = d * snap.avatarFrameRatioPercent / 100f
+    return maxOf(BUBBLE_SIDE_NAME_WIDTH_DP, d, f)
 }

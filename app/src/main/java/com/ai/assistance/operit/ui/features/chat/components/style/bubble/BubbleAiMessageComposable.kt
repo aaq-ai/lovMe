@@ -832,8 +832,6 @@ fun BubbleAiMessageComposable(
         // 关闭宽布局时的侧排：头像固定在左侧内容列开头（顶对齐），正文在其右；
         // 时间移到正文（或纯媒体时的首个媒体）右下外侧，不在头部重复显示。
         val avatarModifier = Modifier
-            .size(BUBBLE_SIDE_AVATAR_SIZE_DP.dp)
-            .clip(avatarShape)
             .combinedClickable(
                 onClick = {},
                 onLongClick = {
@@ -863,7 +861,7 @@ fun BubbleAiMessageComposable(
                         .padding(
                             start =
                                 if (bubbleShowAvatar) {
-                                    BUBBLE_SIDE_AVATAR_COLUMN_DP.dp
+                                    (lovmeAvatarColumnWidthDp() + BUBBLE_SIDE_AVATAR_GAP_DP).dp
                                 } else {
                                     0.dp
                                 },
@@ -1025,21 +1023,21 @@ fun BubbleAiMessageComposable(
                     timestampLabel = sideTimestampLabel,
                     modifier = Modifier.align(Alignment.TopStart),
                 ) {
-                    if (!aiAvatarUri.isNullOrEmpty()) {
-                        Image(
-                            painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
-                            contentDescription = "AI Avatar",
-                            modifier = avatarModifier,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Assistant,
-                            contentDescription = "AI Avatar",
-                            modifier = avatarModifier,
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
+                    LovmeAvatar(
+                        uri = aiAvatarUri,
+                        shape = avatarShape,
+                        contentDescription = "AI Avatar",
+                        useAiFrame = true,
+                        modifier = avatarModifier,
+                        fallback = {
+                            Icon(
+                                imageVector = Icons.Default.Assistant,
+                                contentDescription = "AI Avatar",
+                                modifier = Modifier.fillMaxSize(),
+                                tint = MaterialTheme.colorScheme.secondary,
+                            )
+                        },
+                    )
                 }
             }
         }
