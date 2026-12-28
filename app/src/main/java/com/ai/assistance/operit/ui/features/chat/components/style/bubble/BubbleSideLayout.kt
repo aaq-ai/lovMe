@@ -101,15 +101,17 @@ internal fun BubbleSideAvatarColumn(
     name: String,
     nameColor: Color,
     modifier: Modifier = Modifier,
+    timestampLabel: String = "",
+    timestampClickable: Boolean = false,
+    onTimestampClick: () -> Unit = {},
     avatar: @Composable () -> Unit,
 ) {
+    // lovme：名字在头像上方，时间在头像下方；时间保留点击（额外信息注入）。
     Column(
         modifier = modifier.width(BUBBLE_SIDE_NAME_WIDTH_DP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        avatar()
         if (name.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(BUBBLE_SIDE_NAME_SPACING))
             Text(
                 text = name,
                 style = MaterialTheme.typography.labelSmall,
@@ -118,6 +120,16 @@ internal fun BubbleSideAvatarColumn(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(BUBBLE_SIDE_NAME_SPACING))
+        }
+        avatar()
+        if (timestampLabel.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(BUBBLE_SIDE_NAME_SPACING))
+            BubbleSideTimestampText(
+                timestampLabel = timestampLabel,
+                timestampClickable = timestampClickable,
+                onTimestampClick = onTimestampClick,
             )
         }
     }
@@ -168,7 +180,7 @@ internal fun BubbleSideTimestampRow(
         horizontalArrangement = if (alignEnd) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Bottom,
     ) {
-        if (alignEnd && showTimestamp) {
+        if (false && alignEnd && showTimestamp) {
             BubbleSideTimestampText(
                 timestampLabel = timestampLabel,
                 timestampClickable = timestampClickable,
@@ -177,7 +189,7 @@ internal fun BubbleSideTimestampRow(
             Spacer(modifier = Modifier.width(BUBBLE_SIDE_TIMESTAMP_GAP))
         }
         Box(modifier = Modifier.weight(1f, fill = false)) { content() }
-        if (!alignEnd && showTimestamp) {
+        if (false && !alignEnd && showTimestamp) {
             Spacer(modifier = Modifier.width(BUBBLE_SIDE_TIMESTAMP_GAP))
             BubbleSideTimestampText(
                 timestampLabel = timestampLabel,

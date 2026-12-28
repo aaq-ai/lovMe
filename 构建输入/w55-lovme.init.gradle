@@ -7,8 +7,8 @@ gradle.beforeProject { project ->
             if (variant.buildType == 'shareProbe') {
                 variant.applicationId.set('com.lovme.app')
                 variant.outputs.each { output ->
-                    output.versionCode.set(1)
-                    output.versionName.set('1.0.0')
+                    output.versionCode.set(116)
+                    output.versionName.set('1.12.54')
                 }
             }
         }
