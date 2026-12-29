@@ -305,9 +305,21 @@ class UserPreferencesManager private constructor(private val context: Context) {
         private val KEY_AVATAR_FRAME_AI_RATIO_PERCENT = floatPreferencesKey("avatar_frame_ai_ratio_percent")
         private val KEY_AVATAR_FRAME_AI_OFFSET_X_DP = floatPreferencesKey("avatar_frame_ai_offset_x_dp")
         private val KEY_AVATAR_FRAME_AI_OFFSET_Y_DP = floatPreferencesKey("avatar_frame_ai_offset_y_dp")
+        private val KEY_RECEIPT_USER_POSITION = stringPreferencesKey("receipt_user_position")
+        private val KEY_RECEIPT_AI_POSITION = stringPreferencesKey("receipt_ai_position")
+        private val KEY_RECEIPT_ADJUST_MODE = stringPreferencesKey("receipt_adjust_mode")
+        private val KEY_RECEIPT_TEXT_SP = floatPreferencesKey("receipt_text_sp")
+        private val KEY_RECEIPT_USER_OFFSET_X_DP = floatPreferencesKey("receipt_user_offset_x_dp")
+        private val KEY_RECEIPT_USER_OFFSET_Y_DP = floatPreferencesKey("receipt_user_offset_y_dp")
+        private val KEY_RECEIPT_AI_OFFSET_X_DP = floatPreferencesKey("receipt_ai_offset_x_dp")
+        private val KEY_RECEIPT_AI_OFFSET_Y_DP = floatPreferencesKey("receipt_ai_offset_y_dp")
         private val KEY_ON_COLOR_MODE = stringPreferencesKey("on_color_mode")
         private val KEY_CUSTOM_CHAT_TITLE = stringPreferencesKey("custom_chat_title")
         private val KEY_SHOW_INPUT_PROCESSING_STATUS = booleanPreferencesKey("show_input_processing_status")
+        private val KEY_RECEIPT_SHOW_USER_STATUS = booleanPreferencesKey("receipt_show_user_status")
+        private val KEY_RECEIPT_SHOW_AI_STATUS = booleanPreferencesKey("receipt_show_ai_status")
+        private val KEY_RECEIPT_FEED_UNREAD_TO_AI = booleanPreferencesKey("receipt_feed_unread_to_ai")
+        private val KEY_RECEIPT_LAST_SEGMENT_ONLY = booleanPreferencesKey("receipt_last_segment_only")
         private val KEY_SHOW_CHAT_FLOATING_DOTS_ANIMATION = booleanPreferencesKey("show_chat_floating_dots_animation")
         private val KEY_UI_ACCESSIBILITY_MODE = booleanPreferencesKey("ui_accessibility_mode")
         private val KEY_BETA_PLAN_ENABLED = booleanPreferencesKey("beta_plan_enabled")
@@ -820,7 +832,8 @@ class UserPreferencesManager private constructor(private val context: Context) {
             CUSTOM_FONT_PATH, BUBBLE_USER_FONT_TYPE, BUBBLE_USER_SYSTEM_FONT_NAME,
             BUBBLE_USER_CUSTOM_FONT_PATH, BUBBLE_AI_FONT_TYPE, BUBBLE_AI_SYSTEM_FONT_NAME,
             BUBBLE_AI_CUSTOM_FONT_PATH, BUBBLE_USER_IMAGE_URI, BUBBLE_AI_IMAGE_URI,
-            BUBBLE_IMAGE_RENDER_MODE
+            BUBBLE_IMAGE_RENDER_MODE,
+            KEY_RECEIPT_USER_POSITION, KEY_RECEIPT_AI_POSITION, KEY_RECEIPT_ADJUST_MODE
         )
     }
 
@@ -845,7 +858,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
             KEY_SHOW_MODEL_NAME, KEY_SHOW_ROLE_NAME, KEY_SHOW_USER_NAME,
             KEY_SHOW_AVATAR_TIMESTAMP,
             KEY_SHOW_MESSAGE_TOKEN_STATS, KEY_SHOW_MESSAGE_TIMING_STATS, KEY_SHOW_MESSAGE_TOKEN_SPEED,
-            KEY_SHOW_MESSAGE_TIMESTAMP
+            KEY_SHOW_MESSAGE_TIMESTAMP,
+            KEY_RECEIPT_SHOW_USER_STATUS, KEY_RECEIPT_SHOW_AI_STATUS,
+            KEY_RECEIPT_FEED_UNREAD_TO_AI, KEY_RECEIPT_LAST_SEGMENT_ONLY
         )
     }
 
@@ -862,7 +877,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
     private fun getAllFloatThemeKeys(): List<Preferences.Key<Float>> {
         return listOf(
             BACKGROUND_IMAGE_OPACITY, BACKGROUND_BLUR_RADIUS, KEY_AVATAR_CORNER_RADIUS, KEY_AVATAR_DIAMETER_DP, KEY_AVATAR_FRAME_RATIO_PERCENT, KEY_AVATAR_FRAME_OFFSET_X_DP, KEY_AVATAR_FRAME_OFFSET_Y_DP,
-            KEY_AVATAR_FRAME_AI_RATIO_PERCENT, KEY_AVATAR_FRAME_AI_OFFSET_X_DP, KEY_AVATAR_FRAME_AI_OFFSET_Y_DP, FONT_SCALE,
+            KEY_AVATAR_FRAME_AI_RATIO_PERCENT, KEY_AVATAR_FRAME_AI_OFFSET_X_DP, KEY_AVATAR_FRAME_AI_OFFSET_Y_DP,
+            KEY_RECEIPT_TEXT_SP, KEY_RECEIPT_USER_OFFSET_X_DP, KEY_RECEIPT_USER_OFFSET_Y_DP,
+            KEY_RECEIPT_AI_OFFSET_X_DP, KEY_RECEIPT_AI_OFFSET_Y_DP, FONT_SCALE,
             BUBBLE_USER_IMAGE_CROP_LEFT, BUBBLE_USER_IMAGE_CROP_TOP, BUBBLE_USER_IMAGE_CROP_RIGHT,
             BUBBLE_USER_IMAGE_CROP_BOTTOM, BUBBLE_USER_IMAGE_REPEAT_START, BUBBLE_USER_IMAGE_REPEAT_END,
             BUBBLE_USER_IMAGE_REPEAT_Y_START, BUBBLE_USER_IMAGE_REPEAT_Y_END, BUBBLE_USER_IMAGE_SCALE,

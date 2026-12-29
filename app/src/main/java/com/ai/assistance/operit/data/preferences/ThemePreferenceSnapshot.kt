@@ -50,6 +50,9 @@ data class ThemePreferenceValues(
         fun defaultVisual(): ThemePreferenceValues =
             ThemePreferenceValues(
                 strings = mapOf(
+                    "receipt_user_position" to "bubble_below",
+                    "receipt_ai_position" to "bubble_below",
+                    "receipt_adjust_mode" to "sync",
                     "theme_mode" to UserPreferencesManager.THEME_MODE_LIGHT,
                     "background_media_type" to UserPreferencesManager.MEDIA_TYPE_IMAGE,
                     "app_bar_content_color_mode" to
@@ -68,6 +71,10 @@ data class ThemePreferenceValues(
                         UserPreferencesManager.BUBBLE_IMAGE_RENDER_MODE_TILED_NINE_SLICE,
                 ),
                 booleans = mapOf(
+                    "receipt_show_user_status" to true,
+                    "receipt_show_ai_status" to true,
+                    "receipt_feed_unread_to_ai" to false,
+                    "receipt_last_segment_only" to true,
                     "use_system_theme" to true,
                     "use_custom_colors" to false,
                     "use_background_image" to false,
@@ -121,6 +128,11 @@ data class ThemePreferenceValues(
                     "bubble_ai_use_custom_font" to false,
                 ),
                 floats = mapOf(
+                    "receipt_text_sp" to 12f,
+                    "receipt_user_offset_x_dp" to 0f,
+                    "receipt_user_offset_y_dp" to 0f,
+                    "receipt_ai_offset_x_dp" to 0f,
+                    "receipt_ai_offset_y_dp" to 0f,
                     "avatar_diameter_dp" to 32f,
                     // 头像框的比例与偏移分用户侧、角色卡侧两套：不带后缀的是用户侧，
                     // _ai_ 是角色卡侧。老存档只有用户侧那套，角色卡侧的初值由
@@ -277,6 +289,21 @@ data class ThemePreferenceSnapshot(
     val avatarFrameAiRatioPercent: Float get() = values.requiredFloat("avatar_frame_ai_ratio_percent")
     val avatarFrameAiOffsetXDp: Float get() = values.requiredFloat("avatar_frame_ai_offset_x_dp")
     val avatarFrameAiOffsetYDp: Float get() = values.requiredFloat("avatar_frame_ai_offset_y_dp")
+    // —— 送达 / 已读：显示开关、位置档位、字号、位置微调 ——
+    val receiptShowUserStatus: Boolean get() = values.requiredBoolean("receipt_show_user_status")
+    val receiptShowAiStatus: Boolean get() = values.requiredBoolean("receipt_show_ai_status")
+    /** 把「已读但没回复」告诉模型：会改动发给模型的内容，默认关。 */
+    val receiptFeedUnreadToAi: Boolean get() = values.requiredBoolean("receipt_feed_unread_to_ai")
+    val receiptLastSegmentOnly: Boolean get() = values.requiredBoolean("receipt_last_segment_only")
+    val receiptUserPosition: String get() = values.requiredString("receipt_user_position")
+    val receiptAiPosition: String get() = values.requiredString("receipt_ai_position")
+    /** 微调对象：sync=双方同步 / user=只调我方 / ai=只调AI方 */
+    val receiptAdjustMode: String get() = values.requiredString("receipt_adjust_mode")
+    val receiptTextSp: Float get() = values.requiredFloat("receipt_text_sp")
+    val receiptUserOffsetXDp: Float get() = values.requiredFloat("receipt_user_offset_x_dp")
+    val receiptUserOffsetYDp: Float get() = values.requiredFloat("receipt_user_offset_y_dp")
+    val receiptAiOffsetXDp: Float get() = values.requiredFloat("receipt_ai_offset_x_dp")
+    val receiptAiOffsetYDp: Float get() = values.requiredFloat("receipt_ai_offset_y_dp")
     val customAiAvatarUri: String? get() = values.string("custom_ai_avatar_uri")
     val avatarShape: String get() = values.requiredString("avatar_shape")
     val avatarCornerRadius: Float get() = values.requiredFloat("avatar_corner_radius")
