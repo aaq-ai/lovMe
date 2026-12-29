@@ -302,6 +302,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
         private val KEY_AVATAR_FRAME_RATIO_PERCENT = floatPreferencesKey("avatar_frame_ratio_percent")
         private val KEY_AVATAR_FRAME_OFFSET_X_DP = floatPreferencesKey("avatar_frame_offset_x_dp")
         private val KEY_AVATAR_FRAME_OFFSET_Y_DP = floatPreferencesKey("avatar_frame_offset_y_dp")
+        private val KEY_AVATAR_FRAME_AI_RATIO_PERCENT = floatPreferencesKey("avatar_frame_ai_ratio_percent")
+        private val KEY_AVATAR_FRAME_AI_OFFSET_X_DP = floatPreferencesKey("avatar_frame_ai_offset_x_dp")
+        private val KEY_AVATAR_FRAME_AI_OFFSET_Y_DP = floatPreferencesKey("avatar_frame_ai_offset_y_dp")
         private val KEY_ON_COLOR_MODE = stringPreferencesKey("on_color_mode")
         private val KEY_CUSTOM_CHAT_TITLE = stringPreferencesKey("custom_chat_title")
         private val KEY_SHOW_INPUT_PROCESSING_STATUS = booleanPreferencesKey("show_input_processing_status")
@@ -858,7 +861,8 @@ class UserPreferencesManager private constructor(private val context: Context) {
 
     private fun getAllFloatThemeKeys(): List<Preferences.Key<Float>> {
         return listOf(
-            BACKGROUND_IMAGE_OPACITY, BACKGROUND_BLUR_RADIUS, KEY_AVATAR_CORNER_RADIUS, KEY_AVATAR_DIAMETER_DP, KEY_AVATAR_FRAME_RATIO_PERCENT, KEY_AVATAR_FRAME_OFFSET_X_DP, KEY_AVATAR_FRAME_OFFSET_Y_DP, FONT_SCALE,
+            BACKGROUND_IMAGE_OPACITY, BACKGROUND_BLUR_RADIUS, KEY_AVATAR_CORNER_RADIUS, KEY_AVATAR_DIAMETER_DP, KEY_AVATAR_FRAME_RATIO_PERCENT, KEY_AVATAR_FRAME_OFFSET_X_DP, KEY_AVATAR_FRAME_OFFSET_Y_DP,
+            KEY_AVATAR_FRAME_AI_RATIO_PERCENT, KEY_AVATAR_FRAME_AI_OFFSET_X_DP, KEY_AVATAR_FRAME_AI_OFFSET_Y_DP, FONT_SCALE,
             BUBBLE_USER_IMAGE_CROP_LEFT, BUBBLE_USER_IMAGE_CROP_TOP, BUBBLE_USER_IMAGE_CROP_RIGHT,
             BUBBLE_USER_IMAGE_CROP_BOTTOM, BUBBLE_USER_IMAGE_REPEAT_START, BUBBLE_USER_IMAGE_REPEAT_END,
             BUBBLE_USER_IMAGE_REPEAT_Y_START, BUBBLE_USER_IMAGE_REPEAT_Y_END, BUBBLE_USER_IMAGE_SCALE,
@@ -989,6 +993,25 @@ class UserPreferencesManager private constructor(private val context: Context) {
         copyLegacyRepeatYValue(BUBBLE_USER_IMAGE_REPEAT_Y_END, BUBBLE_USER_IMAGE_REPEAT_END)
         copyLegacyRepeatYValue(BUBBLE_AI_IMAGE_REPEAT_Y_START, BUBBLE_AI_IMAGE_REPEAT_START)
         copyLegacyRepeatYValue(BUBBLE_AI_IMAGE_REPEAT_Y_END, BUBBLE_AI_IMAGE_REPEAT_END)
+
+        // 头像框的比例/偏移以前用户侧和角色卡侧共用一套，现在分成两套。老存档里
+        // 没有 _ai_ 这三个键，直接落到默认值(100/0/0)会让用户已经调好的角色卡框
+        // 一夜之间跳回原位，所以键缺失时取用户侧那套的旧值——和分家之前看到的一样。
+        fun copyLegacyFrameTransform(
+            aiKey: Preferences.Key<Float>,
+            userKey: Preferences.Key<Float>,
+        ) {
+            val aiSourceKey = floatPreferencesKey("${prefix}${aiKey.name}")
+            if (!preferences.contains(aiSourceKey)) {
+                preferences[floatPreferencesKey("${prefix}${userKey.name}")]?.let {
+                    floats[aiKey.name] = it
+                }
+            }
+        }
+
+        copyLegacyFrameTransform(KEY_AVATAR_FRAME_AI_RATIO_PERCENT, KEY_AVATAR_FRAME_RATIO_PERCENT)
+        copyLegacyFrameTransform(KEY_AVATAR_FRAME_AI_OFFSET_X_DP, KEY_AVATAR_FRAME_OFFSET_X_DP)
+        copyLegacyFrameTransform(KEY_AVATAR_FRAME_AI_OFFSET_Y_DP, KEY_AVATAR_FRAME_OFFSET_Y_DP)
 
         return ThemePreferenceValues(
             strings = strings,

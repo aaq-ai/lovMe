@@ -258,6 +258,24 @@ fun BubbleUserMessageComposable(
     val trailingAttachments = parseResult.trailingAttachments
     val replyInfo = parseResult.replyInfo
     val imageLinks = parseResult.imageLinks
+    /**
+     * 该按附件自带的路径画成图片的那些附件。
+     *
+     * 开了「模型支持识图」时图片附件会被转成 image link（见 AIMessageManager），走
+     * 上面的 imageLinks 画；没开时正文里只剩 `<attachment type="image/...">`，那是
+     * 给模型看的元数据，界面上这边不画图片（imageLinks 是空的），上面又不画标签
+     * （按类型把图片附件排除了），于是整块是空白——照片发出去了，聊天页看不见，
+     * 只有对面 AI 知道收到了。
+     *
+     * 只在 imageLinks 为空时接管：同一条消息不会两种都有，真有两种也只画 link，
+     * 免得同一张照片画两遍。
+     */
+    val fileImageAttachments =
+        if (imageLinks.isEmpty()) {
+            parseResult.trailingAttachments.filter { it.isImageAttachmentData() }
+        } else {
+            emptyList()
+        }
     val proxySenderName = if (isHiddenPlaceholder) null else parseResult.proxySenderName
 
     val isProxySender = !proxySenderName.isNullOrBlank()
@@ -317,7 +335,9 @@ fun BubbleUserMessageComposable(
     val timestampOnText = hasTextBubble
     val timestampOnSticker = !timestampOnText && stickerContent.refs.isNotEmpty()
     val timestampOnImage =
-        !timestampOnText && !timestampOnSticker && imageLinks.isNotEmpty()
+        !timestampOnText &&
+            !timestampOnSticker &&
+            (imageLinks.isNotEmpty() || fileImageAttachments.isNotEmpty())
     val timestampOnVoice =
         !timestampOnText && !timestampOnSticker && !timestampOnImage && voiceClips.isNotEmpty()
     val timestampOnAttachment =
@@ -332,6 +352,16 @@ fun BubbleUserMessageComposable(
     // 添加状态控制内容预览
     val showContentPreview = remember { mutableStateOf(false) }
     val selectedChatAttachment = remember { mutableStateOf<ChatAttachment?>(null) }
+    /**
+     * 没有聊天页根部查看层时，独立查看窗口要看的那批图。
+     *
+     * 开识图的照片现成能从 imageLinks 拼出来；没开的那批只有附件路径，图是缩略图
+     * 组件解完回传上来的，得在这儿带一下，否则独立窗口那条路没图可看。
+     */
+    val standaloneViewerImages =
+        remember {
+            mutableStateOf<List<com.ai.assistance.operit.ui.features.chat.components.ViewerImage>?>(null)
+        }
 
     // 图片查看页：整组图片 + 从第几张开始看。
     // 存整组而不是单张，是为了能在查看页里左右滑看同一条消息的全部图片。
@@ -485,6 +515,60 @@ fun BubbleUserMessageComposable(
                             },
                             enabled = enableDialogs,
                             contentDescription = context.getString(R.string.user_uploaded_image),
+                        )
+                    }
+                    if (sideLayout && sideTimestampVisible && timestampOnImage && index == 0) {
+                        BubbleSideTimestampRow(
+                            timestampLabel = sideTimestampLabel,
+                            showTimestamp = true,
+                            alignEnd = true,
+                            timestampClickable = timeInjectionAvailable,
+                            onTimestampClick = { showTimeInjection = true },
+                        ) { thumbnail() }
+                    } else {
+                        thumbnail()
+                    }
+                }
+            }
+        }
+
+        // 没开「模型支持识图」时照片走这里：正文里没有 image link，只有附件标签，
+        // 就按附件自带的路径把图画出来（见 fileImageAttachments 的说明）。
+        if (fileImageAttachments.isNotEmpty()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            bottom = 4.dp,
+                            start = if (sideLayout) 0.dp else 32.dp,
+                        ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.End,
+            ) {
+                fileImageAttachments.forEachIndexed { index, attachment ->
+                    val thumbnail: @Composable () -> Unit = {
+                        LovmeAttachmentImageThumbnail(
+                            attachment = attachment,
+                            textColor = textColor,
+                            backgroundColor = backgroundColor,
+                            enabled = enableDialogs,
+                            contentDescription = context.getString(R.string.user_uploaded_image),
+                            onOpen = { bitmap ->
+                                if (!enableDialogs) return@LovmeAttachmentImageThumbnail
+                                val viewerImages =
+                                    listOf(
+                                        com.ai.assistance.operit.ui.features.chat.components.ViewerImage(
+                                            bitmap = bitmap,
+                                        ),
+                                    )
+                                if (imageViewerLauncher != null) {
+                                    imageViewerLauncher.open(viewerImages, 0)
+                                } else {
+                                    standaloneViewerImages.value = viewerImages
+                                    showImagePreview.value = true
+                                }
+                            },
                         )
                     }
                     if (sideLayout && sideTimestampVisible && timestampOnImage && index == 0) {
@@ -819,12 +903,18 @@ fun BubbleUserMessageComposable(
     // 没有时（其他调用点）仍用本地的独立窗口，行为与以前一致。
     if (imageViewerLauncher == null && enableDialogs && showImagePreview.value) {
         val viewerImages =
-                imageLinks.map { link -> com.ai.assistance.operit.ui.features.chat.components.ViewerImage(link.bitmap) }
+                standaloneViewerImages.value
+                    ?: imageLinks.map { link ->
+                        com.ai.assistance.operit.ui.features.chat.components.ViewerImage(link.bitmap)
+                    }
         if (viewerImages.isNotEmpty()) {
             com.ai.assistance.operit.ui.features.chat.components.ImageViewerStandalone(
                     images = viewerImages,
                     initialIndex = imageViewerStart.value,
-                    onDismiss = { showImagePreview.value = false },
+                    onDismiss = {
+                        showImagePreview.value = false
+                        standaloneViewerImages.value = null
+                    },
             )
         }
     }
@@ -1580,3 +1670,125 @@ private fun ExpiredImagePlaceholder() {
         }
     }
 }
+
+/** 没走图片池的照片附件画成什么样：正在解 / 解好了 / 文件没了。 */
+private sealed class LovmeAttachmentImageState {
+    object Loading : LovmeAttachmentImageState()
+
+    /** 附件上的路径读不到了（文件被清、没权限），退回文件名标签。 */
+    object Unavailable : LovmeAttachmentImageState()
+
+    data class Ready(val bitmap: Bitmap) : LovmeAttachmentImageState()
+}
+
+/**
+ * 附件标签自带的图片：按 id 上的路径/uri 直接解一张缩略图，不进图片池。
+ *
+ * 开识图的照片有 image link，缩略图从池里的 base64 解（见 ChatImageThumbnail）。
+ * 没开识图的那份根本没进池，只能拿附件标签上那个路径直接读。三种状态得分清楚：
+ * 正在解占住位置、解好了画图、文件没了退回文件名标签——最怕留一个空白方框，
+ * 看着像消息没发出去。
+ *
+ * 解码放在 IO 上按 120dp 的显示尺寸做，理由和 ChatImageThumbnail 一样：整张解出来
+ * 是十几兆，摊到主线程上就是滑动时的卡顿。
+ */
+@Composable
+private fun LovmeAttachmentImageThumbnail(
+    attachment: AttachmentData,
+    textColor: Color,
+    backgroundColor: Color,
+    enabled: Boolean,
+    contentDescription: String,
+    onOpen: (Bitmap) -> Unit,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val targetPx = with(density) { 120.dp.roundToPx() }
+    val uri = remember(attachment.id) { lovmeAttachmentImageUri(attachment.id) }
+
+    val state by
+        produceState<LovmeAttachmentImageState>(
+            initialValue = LovmeAttachmentImageState.Loading,
+            uri,
+            targetPx,
+        ) {
+            value =
+                withContext(Dispatchers.IO) {
+                    if (uri == null) return@withContext LovmeAttachmentImageState.Unavailable
+                    try {
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        val bitmap =
+                            bytes?.let {
+                                ImageBitmapLimiter.decodeForDisplay(
+                                    bytes = it,
+                                    targetPx = targetPx,
+                                )
+                            }
+                        if (bitmap != null) {
+                            LovmeAttachmentImageState.Ready(bitmap)
+                        } else {
+                            LovmeAttachmentImageState.Unavailable
+                        }
+                    } catch (e: Exception) {
+                        AppLogger.e("BubbleUserMessage", "附件图片解码失败: ${attachment.id}", e)
+                        LovmeAttachmentImageState.Unavailable
+                    }
+                }
+        }
+
+    when (val current = state) {
+        LovmeAttachmentImageState.Loading ->
+            Surface(
+                modifier = Modifier.size(120.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                tonalElevation = 0.dp,
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+
+        // 图读不出来就别留空白：老老实实画文件名标签，至少看得出发了个东西
+        LovmeAttachmentImageState.Unavailable ->
+            AttachmentTag(
+                attachment = attachment,
+                textColor = textColor,
+                backgroundColor = backgroundColor,
+                enabled = false,
+            )
+
+        is LovmeAttachmentImageState.Ready ->
+            Card(
+                modifier = Modifier.size(120.dp).clickable(enabled = enabled) { onOpen(current.bitmap) },
+                shape = RoundedCornerShape(8.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            ) {
+                Image(
+                    bitmap = current.bitmap.asImageBitmap(),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+    }
+}
+
+/**
+ * 附件标签上的 id 是什么就试什么：非识图那条路写的是文件路径，也可能是 content:// 。
+ *
+ * 认不出来一律返回 null，交给上层退回文件名标签，不去猜也不去拼路径。
+ */
+private fun lovmeAttachmentImageUri(id: String): Uri? =
+    runCatching {
+        when {
+            id.isBlank() -> null
+            id.startsWith("content://") || id.startsWith("file://") -> Uri.parse(id)
+            id.startsWith("/") -> Uri.fromFile(java.io.File(id))
+            else -> null
+        }
+    }.getOrNull()

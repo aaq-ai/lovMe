@@ -279,6 +279,9 @@ internal fun ThemeSettingsAvatarSection(
     avatarFrameRatioInput: Float,
     avatarFrameOffsetXInput: Float,
     avatarFrameOffsetYInput: Float,
+    avatarFrameAiRatioInput: Float,
+    avatarFrameAiOffsetXInput: Float,
+    avatarFrameAiOffsetYInput: Float,
     previewUserAvatarUri: String?,
     previewAiAvatarUri: String?,
     avatarImagePicker: ManagedActivityResultLauncher<String, Uri?>,
@@ -450,9 +453,9 @@ internal fun ThemeSettingsAvatarSection(
                         avatarUri = previewAiAvatarUri,
                         diameterDp = avatarDiameterInput,
                         frameUri = avatarFrameAiUriInput,
-                        ratioPercent = avatarFrameRatioInput,
-                        offsetXDp = avatarFrameOffsetXInput,
-                        offsetYDp = avatarFrameOffsetYInput,
+                        ratioPercent = avatarFrameAiRatioInput,
+                        offsetXDp = avatarFrameAiOffsetXInput,
+                        offsetYDp = avatarFrameAiOffsetYInput,
                         shape = if (avatarShapeInput == UserPreferencesManager.AVATAR_SHAPE_SQUARE) RoundedCornerShape(avatarCornerRadiusInput.dp) else CircleShape,
                     )
                 }
@@ -504,48 +507,29 @@ internal fun ThemeSettingsAvatarSection(
                 modifier = Modifier.padding(top = 4.dp),
             )
 
-            Text(
-                text = "头像框比例：${avatarFrameRatioInput.toInt()}% · ${String.format("%.1f", avatarDiameterInput * avatarFrameRatioInput / 100f)} dp",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Slider(
-                value = avatarFrameRatioInput,
-                onValueChange = { v ->
-                    editorSession.setFloat("avatar_frame_ratio_percent", v.coerceIn(50f, 350f))
-                },
-                valueRange = 50f..350f,
-                steps = 29,
+            LovmeFrameTransformSliders(
+                title = "用户头像框",
+                diameterDp = avatarDiameterInput,
+                ratioInput = avatarFrameRatioInput,
+                offsetXInput = avatarFrameOffsetXInput,
+                offsetYInput = avatarFrameOffsetYInput,
+                ratioKey = "avatar_frame_ratio_percent",
+                offsetXKey = "avatar_frame_offset_x_dp",
+                offsetYKey = "avatar_frame_offset_y_dp",
+                editorSession = editorSession,
             )
 
-            Text(
-                text = "左右偏移：${avatarFrameOffsetXInput.toInt()} dp",
-                style = MaterialTheme.typography.bodyMedium,
+            LovmeFrameTransformSliders(
+                title = "角色卡头像框",
+                diameterDp = avatarDiameterInput,
+                ratioInput = avatarFrameAiRatioInput,
+                offsetXInput = avatarFrameAiOffsetXInput,
+                offsetYInput = avatarFrameAiOffsetYInput,
+                ratioKey = "avatar_frame_ai_ratio_percent",
+                offsetXKey = "avatar_frame_ai_offset_x_dp",
+                offsetYKey = "avatar_frame_ai_offset_y_dp",
+                editorSession = editorSession,
             )
-            Slider(
-                value = avatarFrameOffsetXInput,
-                onValueChange = { v ->
-                    editorSession.setFloat("avatar_frame_offset_x_dp", v.coerceIn(-60f, 60f))
-                },
-                valueRange = -60f..60f,
-                steps = 59,
-            )
-            Text(
-                text = "上下偏移：${avatarFrameOffsetYInput.toInt()} dp",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Slider(
-                value = avatarFrameOffsetYInput,
-                onValueChange = { v ->
-                    editorSession.setFloat("avatar_frame_offset_y_dp", v.coerceIn(-60f, 60f))
-                },
-                valueRange = -60f..60f,
-                steps = 59,
-            )
-            TextButton(onClick = {
-                editorSession.setFloat("avatar_frame_offset_x_dp", 0f)
-                editorSession.setFloat("avatar_frame_offset_y_dp", 0f)
-            }) { Text("框回头像中心") }
 
             AnimatedVisibility(
                 visible = avatarShapeInput == UserPreferencesManager.AVATAR_SHAPE_SQUARE,
@@ -651,5 +635,72 @@ private fun LovmeAvatarPreview(
                 contentScale = ContentScale.Fit,
             )
         }
+    }
+}
+
+/**
+ * 一侧头像框的三项变换：比例、左右偏移、上下偏移。
+ *
+ * 用户侧和角色卡侧各写各的键。以前两边共用一套，想把角色卡框放大，用户头像框跟着
+ * 一起变大；想把角色卡框往上挪，用户那边也一起上移——两张框本来就要配不同的头像，
+ * 尺寸和位置却绑死在一起，只能迁就其中一边。
+ */
+@Composable
+private fun LovmeFrameTransformSliders(
+    title: String,
+    diameterDp: Float,
+    ratioInput: Float,
+    offsetXInput: Float,
+    offsetYInput: Float,
+    ratioKey: String,
+    offsetXKey: String,
+    offsetYKey: String,
+    editorSession: ThemeEditorSession,
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = 12.dp),
+    )
+    Text(
+        text = "比例：${ratioInput.toInt()}% · ${String.format("%.1f", diameterDp * ratioInput / 100f)} dp",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Slider(
+        value = ratioInput,
+        onValueChange = { v -> editorSession.setFloat(ratioKey, v.coerceIn(50f, 350f)) },
+        valueRange = 50f..350f,
+        steps = 29,
+    )
+
+    Text(
+        text = "左右偏移：${offsetXInput.toInt()} dp",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Slider(
+        value = offsetXInput,
+        onValueChange = { v -> editorSession.setFloat(offsetXKey, v.coerceIn(-60f, 60f)) },
+        valueRange = -60f..60f,
+        steps = 59,
+    )
+
+    Text(
+        text = "上下偏移：${offsetYInput.toInt()} dp",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Slider(
+        value = offsetYInput,
+        onValueChange = { v -> editorSession.setFloat(offsetYKey, v.coerceIn(-60f, 60f)) },
+        valueRange = -60f..60f,
+        steps = 59,
+    )
+
+    TextButton(
+        onClick = {
+            editorSession.setFloat(offsetXKey, 0f)
+            editorSession.setFloat(offsetYKey, 0f)
+        },
+    ) {
+        Text("框回头像中心")
     }
 }

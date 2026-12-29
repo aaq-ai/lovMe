@@ -219,8 +219,13 @@ internal fun LovmeAvatar(
 ) {
     val snap = LocalThemePreferenceSnapshot.current
     val diameter = snap.avatarDiameterDp
+    // 框的图和它的比例、偏移是配在一起的：角色卡那张框有自己选的图，就得有自己
+    // 的尺寸和位置。拿用户侧那套去摆它，只能两边一样大、一样偏，二选一。
     val frame = if (useAiFrame) snap.avatarFrameAiUri else snap.avatarFrameUri
-    val frameSize = diameter * snap.avatarFrameRatioPercent / 100f
+    val frameRatio = if (useAiFrame) snap.avatarFrameAiRatioPercent else snap.avatarFrameRatioPercent
+    val frameOffsetX = if (useAiFrame) snap.avatarFrameAiOffsetXDp else snap.avatarFrameOffsetXDp
+    val frameOffsetY = if (useAiFrame) snap.avatarFrameAiOffsetYDp else snap.avatarFrameOffsetYDp
+    val frameSize = diameter * frameRatio / 100f
     val outerSize = maxOf(diameter, frameSize)
     Box(modifier = modifier.size(outerSize.dp), contentAlignment = Alignment.Center) {
         Box(
@@ -244,7 +249,7 @@ internal fun LovmeAvatar(
                 contentDescription = null,
                 modifier = Modifier
                     .size(frameSize.dp)
-                    .offset(snap.avatarFrameOffsetXDp.dp, snap.avatarFrameOffsetYDp.dp),
+                    .offset(frameOffsetX.dp, frameOffsetY.dp),
                 contentScale = ContentScale.Fit,
             )
         }
@@ -256,6 +261,9 @@ internal fun LovmeAvatar(
 internal fun lovmeAvatarColumnWidthDp(): Float {
     val snap = LocalThemePreferenceSnapshot.current
     val d = snap.avatarDiameterDp
-    val f = d * snap.avatarFrameRatioPercent / 100f
-    return maxOf(BUBBLE_SIDE_NAME_WIDTH_DP, d, f)
+    // 这一列的宽度用户侧和角色卡侧共用。两侧的框现在各调各的比例，列宽要按更大的
+    // 那侧算：按小的那侧留位，另一侧的框就会被切掉。
+    val frameUser = d * snap.avatarFrameRatioPercent / 100f
+    val frameAi = d * snap.avatarFrameAiRatioPercent / 100f
+    return maxOf(BUBBLE_SIDE_NAME_WIDTH_DP, d, frameUser, frameAi)
 }

@@ -586,6 +586,9 @@ internal fun ThemeSettingsChatTab(
     val avatarFrameRatioInput = values.requiredFloat("avatar_frame_ratio_percent")
     val avatarFrameOffsetXInput = values.requiredFloat("avatar_frame_offset_x_dp")
     val avatarFrameOffsetYInput = values.requiredFloat("avatar_frame_offset_y_dp")
+    val avatarFrameAiRatioInput = values.requiredFloat("avatar_frame_ai_ratio_percent")
+    val avatarFrameAiOffsetXInput = values.requiredFloat("avatar_frame_ai_offset_x_dp")
+    val avatarFrameAiOffsetYInput = values.requiredFloat("avatar_frame_ai_offset_y_dp")
     val showThinkingProcessInput = values.requiredBoolean("show_thinking_process")
     val showStatusTagsInput = values.requiredBoolean("show_status_tags")
     val showModelProviderInput = values.requiredBoolean("show_model_provider")
@@ -709,6 +712,9 @@ internal fun ThemeSettingsChatTab(
         avatarFrameRatioInput = avatarFrameRatioInput,
         avatarFrameOffsetXInput = avatarFrameOffsetXInput,
         avatarFrameOffsetYInput = avatarFrameOffsetYInput,
+        avatarFrameAiRatioInput = avatarFrameAiRatioInput,
+        avatarFrameAiOffsetXInput = avatarFrameAiOffsetXInput,
+        avatarFrameAiOffsetYInput = avatarFrameAiOffsetYInput,
         previewUserAvatarUri = userAvatarUriInput ?: globalUserAvatarUriInput,
         previewAiAvatarUri = aiAvatarUriInput,
         avatarImagePicker = runtime.avatarImagePicker,

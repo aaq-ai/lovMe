@@ -4,6 +4,8 @@ on:
   push:
     branches: [ main ]
     paths:
+      # 改 kt 也要能触发构建：以前只监听资源与构建输入，代码提交推上去静默不构建
+      - 'app/src/main/java/**'
       - 'app/src/main/res/**'
       - '构建输入/**'
       - '.github/workflows/build.yml'

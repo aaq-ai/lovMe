@@ -122,9 +122,15 @@ data class ThemePreferenceValues(
                 ),
                 floats = mapOf(
                     "avatar_diameter_dp" to 32f,
+                    // 头像框的比例与偏移分用户侧、角色卡侧两套：不带后缀的是用户侧，
+                    // _ai_ 是角色卡侧。老存档只有用户侧那套，角色卡侧的初值由
+                    // readThemePreferenceValues 里的迁移取用户侧旧值。
                     "avatar_frame_ratio_percent" to 100f,
                     "avatar_frame_offset_x_dp" to 0f,
                     "avatar_frame_offset_y_dp" to 0f,
+                    "avatar_frame_ai_ratio_percent" to 100f,
+                    "avatar_frame_ai_offset_x_dp" to 0f,
+                    "avatar_frame_ai_offset_y_dp" to 0f,
                     "background_image_opacity" to 0.3f,
                     "background_blur_radius" to 10f,
                     "avatar_corner_radius" to 8f,
@@ -263,9 +269,14 @@ data class ThemePreferenceSnapshot(
     val avatarDiameterDp: Float get() = values.requiredFloat("avatar_diameter_dp")
     val avatarFrameUri: String? get() = values.string("avatar_frame_uri")
     val avatarFrameAiUri: String? get() = values.string("avatar_frame_ai_uri")
+    // 用户侧头像框的比例/偏移
     val avatarFrameRatioPercent: Float get() = values.requiredFloat("avatar_frame_ratio_percent")
     val avatarFrameOffsetXDp: Float get() = values.requiredFloat("avatar_frame_offset_x_dp")
     val avatarFrameOffsetYDp: Float get() = values.requiredFloat("avatar_frame_offset_y_dp")
+    // 角色卡侧头像框的比例/偏移：和上面三项各调各的，互不牵连
+    val avatarFrameAiRatioPercent: Float get() = values.requiredFloat("avatar_frame_ai_ratio_percent")
+    val avatarFrameAiOffsetXDp: Float get() = values.requiredFloat("avatar_frame_ai_offset_x_dp")
+    val avatarFrameAiOffsetYDp: Float get() = values.requiredFloat("avatar_frame_ai_offset_y_dp")
     val customAiAvatarUri: String? get() = values.string("custom_ai_avatar_uri")
     val avatarShape: String get() = values.requiredString("avatar_shape")
     val avatarCornerRadius: Float get() = values.requiredFloat("avatar_corner_radius")
