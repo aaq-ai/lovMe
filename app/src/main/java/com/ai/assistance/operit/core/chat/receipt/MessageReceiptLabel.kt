@@ -25,6 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
 
+/**
+ * 分段消息里状态文字已经逐段画过了（见 SegmentedAiMessageContent）。
+ * 为 true 时外层的 [LovmeReceiptWrapped] 只做已读登记，不再重复画一份状态。
+ */
+val LocalLovmeSegmentReceiptDrawn = androidx.compose.runtime.compositionLocalOf { false }
+
 /** 字号钳制范围：偏好里出现陌生值时不该把整条气泡撑出屏幕。 */
 private const val MIN_TEXT_SP = 8f
 private const val MAX_TEXT_SP = 24f
@@ -123,12 +129,15 @@ fun LovmeReceiptWrapped(
         } else {
             Modifier
         }
+    val drawnInSegments = LocalLovmeSegmentReceiptDrawn.current
 
     when (lovmeResolveReceiptPosition(positionKey)) {
         LovmeReceiptPosition.BUBBLE_BELOW ->
             Column(modifier = marked.fillMaxWidth()) {
                 bubble()
-                LovmeReceiptLabel(state = state, forAi = forAi)
+                if (!drawnInSegments) {
+                    LovmeReceiptLabel(state = state, forAi = forAi)
+                }
             }
 
         // 气泡旁边：我方在右，状态放气泡左边；AI 在左，状态放气泡右边。
@@ -136,11 +145,15 @@ fun LovmeReceiptWrapped(
         LovmeReceiptPosition.BUBBLE_SIDE ->
             Row(modifier = marked.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 if (!forAi) {
-                    LovmeReceiptLabel(state = state, forAi = forAi)
+                    if (!drawnInSegments) {
+                        LovmeReceiptLabel(state = state, forAi = forAi)
+                    }
                     Box(modifier = Modifier.weight(1f)) { bubble() }
                 } else {
                     Box(modifier = Modifier.weight(1f)) { bubble() }
-                    LovmeReceiptLabel(state = state, forAi = forAi)
+                    if (!drawnInSegments) {
+                        LovmeReceiptLabel(state = state, forAi = forAi)
+                    }
                 }
             }
 
