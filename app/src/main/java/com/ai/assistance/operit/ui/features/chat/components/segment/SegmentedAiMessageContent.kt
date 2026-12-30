@@ -109,6 +109,10 @@ import com.ai.assistance.operit.ui.features.chat.components.style.bubble.BubbleS
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.bubbleTextMinHeightDp
 import com.ai.assistance.operit.ui.features.chat.components.style.bubble.bubbleVerticalPaddingDp
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
+import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptLabel
+import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptState
+import com.ai.assistance.operit.core.chat.receipt.lovmeAvatarReceiptSlot
+
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
 import com.ai.assistance.operit.ui.theme.liquidGlass
@@ -283,6 +287,18 @@ internal fun SegmentedAiMessageContent(
                                         onLinkClick = onLinkClick,
                                     )
                                 }
+                                val bodyWithReceipt: @Composable () -> Unit = {
+                                    Column {
+                                        bodyBubble()
+                                        if (aiReceiptState != LovmeReceiptState.NONE) {
+                                            LovmeReceiptLabel(
+                                                state = aiReceiptState,
+                                                forAi = true,
+                                                modifier = Modifier.padding(start = 6.dp),
+                                            )
+                                        }
+                                    }
+                                }
                                 if (sideLayout && segmentAvatarColumn != null) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -293,7 +309,7 @@ internal fun SegmentedAiMessageContent(
                                             modifier = Modifier
                                                 .weight(1f, fill = false)
                                                 .padding(top = segmentAvatarTopOffset),
-                                        ) { bodyBubble() }
+                                        ) { bodyWithReceipt() }
                                     }
                                 } else if (
                                     sideLayout &&
@@ -304,9 +320,9 @@ internal fun SegmentedAiMessageContent(
                                         timestampLabel = timestampLabel,
                                         showTimestamp = true,
                                         alignEnd = false,
-                                    ) { bodyBubble() }
+                                    ) { bodyWithReceipt() }
                                 } else {
-                                    bodyBubble()
+                                    bodyWithReceipt()
                                 }
                             }
                             // 卡片放在气泡外，跟存图卡片、折叠行同一个位置。
@@ -1563,6 +1579,8 @@ internal fun SegmentedAiMessageLayout(
     taskResults: Map<Int, SereinTaskResult> = emptyMap(),
     onRefreshTasks: (() -> Unit)? = null,
     onSegmentLongPress: ((String) -> Unit)? = null,
+    /** 送达 / 已读：这一条 AI 回复的状态（已读 / 已送达）。 */
+    aiReceiptState: LovmeReceiptState = LovmeReceiptState.NONE,
 ) {
     val sideLayout = !wideLayout
     val themeSnapshot = LocalThemePreferenceSnapshot.current
@@ -1691,6 +1709,12 @@ internal fun SegmentedAiMessageLayout(
                             name = headerText,
                             nameColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             timestampLabel = sideTimestampText,
+                            receiptAbove = lovmeAvatarReceiptSlot(
+                                state = aiReceiptState, forAi = true, above = true,
+                            ),
+                            receiptBelow = lovmeAvatarReceiptSlot(
+                                state = aiReceiptState, forAi = true, above = false,
+                            ),
                         ) { avatar() }
                     }
                 } else {
@@ -1802,6 +1826,7 @@ internal fun SegmentedAiMessageLayout(
                                 onSegmentLongPress = onSegmentLongPress,
                                 segmentAvatarColumn = avatarSlot,
                                 segmentAvatarTopOffset = avatarNameTopOffset,
+                                aiReceiptState = aiReceiptState,
                             )
                         }
                     }
