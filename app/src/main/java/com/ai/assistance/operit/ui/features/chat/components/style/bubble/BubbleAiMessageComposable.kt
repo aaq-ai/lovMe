@@ -631,6 +631,7 @@ fun BubbleAiMessageComposable(
                     }
                 },
                 onSegmentLongPress = onSegmentLongPress,
+                aiReceiptState = aiReceiptState,
             )
         } else if (messageFrame == AiMessageFrame.Wide) {
         val headerVisible = bubbleShowAvatar || roleNameText.isNotEmpty() || metadataText.isNotEmpty()
