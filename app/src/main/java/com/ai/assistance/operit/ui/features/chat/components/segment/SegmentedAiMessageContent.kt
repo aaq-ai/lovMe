@@ -226,6 +226,8 @@ internal fun SegmentedAiMessageContent(
     onSegmentLongPress: ((String) -> Unit)? = null,
     segmentAvatarColumn: (@Composable () -> Unit)? = null,
     segmentAvatarTopOffset: Dp = 0.dp,
+    /** 送达 / 已读：每段正文气泡下方都挂一行状态。 */
+    aiReceiptState: LovmeReceiptState = LovmeReceiptState.NONE,
 ) {
     val waterGlassEnabled = enableWaterGlass && isWaterGlassSupported()
     val liquidGlassEnabled = !waterGlassEnabled && enableLiquidGlass && isLiquidGlassSupported()
