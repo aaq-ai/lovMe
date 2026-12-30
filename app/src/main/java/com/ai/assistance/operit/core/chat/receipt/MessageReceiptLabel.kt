@@ -125,7 +125,7 @@ fun LovmeReceiptWrapped(
 ) {
     val marked =
         if (forAi) {
-            Modifier.lovmeMarkAiReadWhenVisible(chatId = chatId, messageTimestamp = messageTimestamp)
+            lovmeMarkAiReadWhenVisible(chatId = chatId, messageTimestamp = messageTimestamp)
         } else {
             Modifier
         }
