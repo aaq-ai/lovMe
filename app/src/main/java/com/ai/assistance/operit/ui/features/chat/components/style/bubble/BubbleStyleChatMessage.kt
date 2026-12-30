@@ -95,6 +95,7 @@ fun BubbleStyleChatMessage(
                     onStickerLongPress = onContentLongPress,
                     quotedAiBubbleColor = aiMessageColor,
                     onEditVoiceTranscript = onEditVoiceTranscript,
+                    receiptState = userReceiptState,
                 )
                 }
             }
@@ -127,6 +128,7 @@ fun BubbleStyleChatMessage(
                 enableDialogs = enableDialogs,
                 onAvatarLongPressMention = onRoleAvatarLongPress,
                 onSegmentLongPress = onSegmentLongPress,
+                aiReceiptState = aiReceiptState,
             )
             }
             SereinOptionCardRow(

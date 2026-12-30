@@ -71,6 +71,8 @@ import com.ai.assistance.operit.ui.theme.ProvideAiMarkdownTextLayoutSettings
 import com.ai.assistance.operit.ui.theme.applyFontFamilyToTypography
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
+import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptState
+import com.ai.assistance.operit.core.chat.receipt.lovmeAvatarReceiptSlot
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
 import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.ui.theme.resolveConfiguredFontFamily
@@ -114,6 +116,8 @@ fun BubbleAiMessageComposable(
     onAvatarLongPressMention: ((String) -> Unit)? = null,
     /** 长按了某一个正文气泡或表情气泡，参数是那一段看得见的文字。 */
     onSegmentLongPress: ((String) -> Unit)? = null,
+    /** 送达 / 已读：这一条 AI 回复的状态（已读 / 已送达）。 */
+    aiReceiptState: LovmeReceiptState = LovmeReceiptState.NONE,
 ) {
     val context = LocalContext.current
     val preferencesManager = remember { UserPreferencesManager.getInstance(context) }
@@ -1021,6 +1025,12 @@ fun BubbleAiMessageComposable(
                     name = segmentedHeaderText,
                     nameColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     timestampLabel = sideTimestampLabel,
+                    receiptAbove = lovmeAvatarReceiptSlot(
+                        state = aiReceiptState, forAi = true, above = true,
+                    ),
+                    receiptBelow = lovmeAvatarReceiptSlot(
+                        state = aiReceiptState, forAi = true, above = false,
+                    ),
                     modifier = Modifier.align(Alignment.TopStart),
                 ) {
                     LovmeAvatar(

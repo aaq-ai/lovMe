@@ -77,6 +77,8 @@ import com.ai.assistance.operit.util.ChatMarkupRegex
 import com.ai.assistance.operit.ui.theme.applyFontFamilyToTypography
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
+import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptState
+import com.ai.assistance.operit.core.chat.receipt.lovmeAvatarReceiptSlot
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
 import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.ui.theme.resolveConfiguredFontFamily
@@ -130,6 +132,8 @@ fun BubbleUserMessageComposable(
      * 参数是音频路径和新正文。失败块没有正文，不调用。
      */
     onEditVoiceTranscript: ((filePath: String, newText: String) -> Unit)? = null,
+    /** 送达 / 已读：这一条的状态，头像列那两档要按它画。 */
+    receiptState: LovmeReceiptState = LovmeReceiptState.NONE,
 ) {
     val context = LocalContext.current
     // 聊天页根部提供的查看层入口：有了它图片就画在聊天页同一层，能模糊聊天页本身；
@@ -813,6 +817,12 @@ fun BubbleUserMessageComposable(
                         timestampLabel = if (sideTimestampVisible) sideTimestampLabel else "",
                         timestampClickable = timeInjectionAvailable,
                         onTimestampClick = { showTimeInjection = true },
+                        receiptAbove = lovmeAvatarReceiptSlot(
+                            state = receiptState, forAi = false, above = true,
+                        ),
+                        receiptBelow = lovmeAvatarReceiptSlot(
+                            state = receiptState, forAi = false, above = false,
+                        ),
                         modifier = Modifier.align(Alignment.TopEnd),
                     ) {
                         LovmeAvatar(

@@ -107,6 +107,10 @@ internal fun BubbleSideAvatarColumn(
     timestampLabel: String = "",
     timestampClickable: Boolean = false,
     onTimestampClick: () -> Unit = {},
+    /** 送达 / 已读「头像上方」：画在名字之后、头像之前，跟着头像列一起居中。 */
+    receiptAbove: (@Composable () -> Unit)? = null,
+    /** 送达 / 已读「头像下方」：画在头像之后、时间之前。 */
+    receiptBelow: (@Composable () -> Unit)? = null,
     avatar: @Composable () -> Unit,
 ) {
     // lovme：名字在头像上方，时间在头像下方；时间保留点击（额外信息注入）。
@@ -126,7 +130,9 @@ internal fun BubbleSideAvatarColumn(
             )
             Spacer(modifier = Modifier.height(BUBBLE_SIDE_NAME_SPACING))
         }
+        receiptAbove?.invoke()
         avatar()
+        receiptBelow?.invoke()
         if (timestampLabel.isNotEmpty()) {
             Spacer(modifier = Modifier.height(BUBBLE_SIDE_NAME_SPACING))
             BubbleSideTimestampText(
