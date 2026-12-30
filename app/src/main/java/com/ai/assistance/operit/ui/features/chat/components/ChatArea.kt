@@ -533,6 +533,23 @@ fun ChatArea(
                         else com.ai.assistance.operit.core.chat.receipt.LovmeReceiptState.DELIVERED
                     } else com.ai.assistance.operit.core.chat.receipt.LovmeReceiptState.NONE
 
+                // 「屏幕中间」：上一条气泡下方、本条头像上方，所以画在本条之前。
+                // 一组只在首段前画一次，判据沿用头像行那一个，两处用两套判据会错开半组。
+                val lovmeMiddleForAi =
+                    message.sender == com.ai.assistance.operit.core.chat.receipt.MessageReceiptStore.SENDER_AI
+                if (com.ai.assistance.operit.core.chat.receipt.lovmeResolveReceiptPosition(
+                        if (lovmeMiddleForAi) themeSnapshot.receiptAiPosition else themeSnapshot.receiptUserPosition
+                    ) == com.ai.assistance.operit.core.chat.receipt.LovmeReceiptPosition.SCREEN_MIDDLE &&
+                    com.ai.assistance.operit.core.chat.receipt.LovmeMessageReceiptLogic
+                        .isGroupHead(chatHistory, actualIndex)
+                ) {
+                    com.ai.assistance.operit.core.chat.receipt.LovmeReceiptLabel(
+                        state = if (lovmeMiddleForAi) lovmeAiReceipt else lovmeUserReceipt,
+                        forAi = lovmeMiddleForAi,
+                        modifier = Modifier.padding(start = 16.dp, bottom = 2.dp),
+                    )
+                }
+
                 key(message.timestamp, timestampKeyOccurrence) {
                     Box(
                         modifier =
