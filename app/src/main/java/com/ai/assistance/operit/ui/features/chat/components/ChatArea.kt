@@ -133,6 +133,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptState
 
 /**
  * 清理复制文本中的内部标记，保留Markdown格式和纯文本内容
@@ -855,6 +856,10 @@ private fun MessageItem(
      * 非用户消息的行为一字不变。
      */
     showMessageHeader: Boolean = true,
+    /** 送达 / 已读：写 AI 已读要知道是哪条聊天。 */
+    chatId: String = "",
+    userReceiptState: LovmeReceiptState = LovmeReceiptState.NONE,
+    aiReceiptState: LovmeReceiptState = LovmeReceiptState.NONE,
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     /**
@@ -1003,6 +1008,9 @@ private fun MessageItem(
                                     correct(message.timestamp, filePath, newText)
                                 }
                             },
+                        chatId = chatId,
+                        userReceiptState = userReceiptState,
+                        aiReceiptState = aiReceiptState,
                     )
                 }
             }
