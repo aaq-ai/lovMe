@@ -68,6 +68,28 @@ fun LovmeReceiptLabel(
     )
 }
 
+/**
+ * 头像列两档的槽位。不是这一档就返回 null，让头像列什么都不画。
+ *
+ * 为什么返回可空槽位而不是在里面画：头像列是用户侧和 AI 侧共用的一个函数，画与不画的判据
+ * 在各自那一侧（读各自的 position 键）。把判据留在调用方、把位置留在头像列，两边才不用互相猜。
+ */
+@Composable
+fun lovmeAvatarReceiptSlot(
+    state: LovmeReceiptState,
+    forAi: Boolean,
+    above: Boolean,
+): (@Composable () -> Unit)? {
+    val snapshot = LocalThemePreferenceSnapshot.current
+    val position = lovmeResolveReceiptPosition(
+        if (forAi) snapshot.receiptAiPosition else snapshot.receiptUserPosition
+    )
+    val target =
+        if (above) LovmeReceiptPosition.AVATAR_ABOVE else LovmeReceiptPosition.AVATAR_BELOW
+    if (position != target) return null
+    return { LovmeReceiptLabel(state = state, forAi = forAi) }
+}
+
 /** 「跟随自定义文字」在 lovme 里没有对应能力（基础版全仓零命中），先按气泡下方落地。 */
 fun lovmeResolveReceiptPosition(positionKey: String?): LovmeReceiptPosition =
     when (val position = LovmeReceiptPosition.fromKey(positionKey)) {
@@ -163,6 +185,6 @@ internal fun lovmeMarkAiReadWhenVisible(
         onScreen = coords.size.width > 0 &&
             coords.size.height > 0 &&
             view.isAttachedToWindow &&
-            view.visibility == android.view.View.VISIBLE
+            view.Visibility == android.view.View.VISIBLE
     }
 }
