@@ -112,6 +112,7 @@ import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
 import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptLabel
 import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptState
 import com.ai.assistance.operit.core.chat.receipt.lovmeAvatarReceiptSlot
+import com.ai.assistance.operit.core.chat.receipt.lovmeResolveReceiptPosition
 
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
@@ -290,14 +291,50 @@ internal fun SegmentedAiMessageContent(
                                     )
                                 }
                                 val bodyWithReceipt: @Composable () -> Unit = {
-                                    Column {
-                                        bodyBubble()
-                                        if (aiReceiptState != LovmeReceiptState.NONE) {
-                                            LovmeReceiptLabel(
-                                                state = aiReceiptState,
-                                                forAi = true,
-                                                modifier = Modifier.padding(start = 6.dp),
-                                            )
+                                    // 只有「气泡归属」的档位（气泡下方 / 气泡旁边）才在段里画；
+                                    // 头像上下一档由头像列槽位画、屏幕中间由列表层画，
+                                    // 这里再画一次就是一条消息挂两份。
+                                    val bodyPosition =
+                                        lovmeResolveReceiptPosition(
+                                            com.ai.assistance.operit.ui.theme
+                                                .LocalThemePreferenceSnapshot.current
+                                                .receiptAiPosition
+                                        )
+                                    val drawInBody =
+                                        aiReceiptState != LovmeReceiptState.NONE &&
+                                            com.ai.assistance.operit.core.chat.receipt
+                                                .LovmeMessageReceiptLogic
+                                                .ownerOf(bodyPosition) ==
+                                            com.ai.assistance.operit.core.chat.receipt
+                                                .LovmeReceiptOwner.BUBBLE
+                                    if (bodyPosition ==
+                                        com.ai.assistance.operit.core.chat.receipt
+                                            .LovmeReceiptPosition.BUBBLE_SIDE
+                                    ) {
+                                        androidx.compose.foundation.layout.Row(
+                                            verticalAlignment = Alignment.Bottom,
+                                        ) {
+                                            bodyBubble()
+                                            if (drawInBody) {
+                                                androidx.compose.foundation.layout.Spacer(
+                                                    modifier = Modifier.width(4.dp)
+                                                )
+                                                LovmeReceiptLabel(
+                                                    state = aiReceiptState,
+                                                    forAi = true,
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        Column {
+                                            bodyBubble()
+                                            if (drawInBody) {
+                                                LovmeReceiptLabel(
+                                                    state = aiReceiptState,
+                                                    forAi = true,
+                                                    modifier = Modifier.padding(start = 6.dp),
+                                                )
+                                            }
                                         }
                                     }
                                 }

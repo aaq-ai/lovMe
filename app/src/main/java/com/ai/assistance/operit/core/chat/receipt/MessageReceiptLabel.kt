@@ -1,9 +1,12 @@
 package com.ai.assistance.operit.core.chat.receipt
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -133,7 +136,10 @@ fun LovmeReceiptWrapped(
 
     when (lovmeResolveReceiptPosition(positionKey)) {
         LovmeReceiptPosition.BUBBLE_BELOW ->
-            Column(modifier = marked.fillMaxWidth()) {
+            Column(
+                modifier = marked.fillMaxWidth(),
+                horizontalAlignment = if (forAi) Alignment.Start else Alignment.End,
+            ) {
                 bubble()
                 if (!drawnInSegments) {
                     LovmeReceiptLabel(state = state, forAi = forAi)
@@ -143,14 +149,23 @@ fun LovmeReceiptWrapped(
         // 气泡旁边：我方在右，状态放气泡左边；AI 在左，状态放气泡右边。
         // 两边共用「气泡外侧」这个说法，但谁是外侧正好相反，照抄一边另一边就贴到屏外。
         LovmeReceiptPosition.BUBBLE_SIDE ->
-            Row(modifier = marked.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Row(
+                modifier = marked.fillMaxWidth(),
+                horizontalArrangement = if (forAi) Arrangement.Start else Arrangement.End,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                // 之前用 weight(1f) 撑满：气泡自己靠边，状态被拍到屏幕最左/最右，
+                // 看起来「0dp 就在屏幕边上、拉到头才一半」。现在整行 wrap 内容，
+                // 状态紧贴气泡外侧（我方在气泡左边、AI 在气泡右边）。
                 if (!forAi) {
                     if (!drawnInSegments) {
                         LovmeReceiptLabel(state = state, forAi = forAi)
                     }
-                    Box(modifier = Modifier.weight(1f)) { bubble() }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    bubble()
                 } else {
-                    Box(modifier = Modifier.weight(1f)) { bubble() }
+                    bubble()
+                    Spacer(modifier = Modifier.width(4.dp))
                     if (!drawnInSegments) {
                         LovmeReceiptLabel(state = state, forAi = forAi)
                     }

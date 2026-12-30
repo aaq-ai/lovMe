@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,7 +104,7 @@ internal fun ThemeSettingsReceiptSection(
 
             // —— 示例对话 ——
             Text(
-                text = "示例对话（预览）",
+                text = "样式预览",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
@@ -118,6 +119,8 @@ internal fun ThemeSettingsReceiptSection(
                 userOffsetY = userOffsetYInput,
                 aiOffsetX = aiOffsetXInput,
                 aiOffsetY = aiOffsetYInput,
+                showUserStatus = showUserStatusInput,
+                showAiStatus = showAiStatusInput,
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -365,9 +368,11 @@ private fun ReceiptPreviewPane(
     userOffsetY: Float,
     aiOffsetX: Float,
     aiOffsetY: Float,
+    showUserStatus: Boolean = true,
+    showAiStatus: Boolean = true,
 ) {
-    // 两行对话预览：我方在右、AI 在左。位置档用和聊天页同一套 resolve；
-    // 偏移照 clampOffset（±120dp）落地，看到的和聊天里一致。
+    // 两行对话预览：我方在右、AI 在左。整块按聊天页的布局规则画——
+    // 状态挂哪一档就放在哪一档，偏移照 clampOffset（±120dp）落地。
     val userResolved = lovmeResolveReceiptPosition(positionUserKey)
     val aiResolved = lovmeResolveReceiptPosition(positionAiKey)
     val clampedUserX = LovmeMessageReceiptLogic.clampOffset(userOffsetX)
@@ -375,10 +380,19 @@ private fun ReceiptPreviewPane(
     val clampedAiX = LovmeMessageReceiptLogic.clampOffset(aiOffsetX)
     val clampedAiY = LovmeMessageReceiptLogic.clampOffset(aiOffsetY)
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f),
+                    RoundedCornerShape(12.dp),
+                )
+                .padding(8.dp),
+    ) {
         Text("今天", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+        Spacer(modifier = Modifier.height(4.dp))
 
-        // 我方：右对齐
         ReceiptPreviewRow(
             label = "今晚看星星吗？",
             state = userState,
@@ -388,8 +402,8 @@ private fun ReceiptPreviewPane(
             offsetX = clampedUserX,
             offsetY = clampedUserY,
             textSp = textSp,
+            showStatus = showUserStatus,
         )
-        // AI：左对齐
         ReceiptPreviewRow(
             label = "好呀，等天黑🌙",
             state = aiState,
@@ -399,6 +413,7 @@ private fun ReceiptPreviewPane(
             offsetX = clampedAiX,
             offsetY = clampedAiY,
             textSp = textSp,
+            showStatus = showAiStatus,
         )
     }
 }
@@ -413,49 +428,131 @@ private fun ReceiptPreviewRow(
     offsetX: Float,
     offsetY: Float,
     textSp: Float,
+    showStatus: Boolean = true,
 ) {
-    val statusText = LovmeMessageReceiptLogic.labelOf(state)
+    val statusText =
+        if (showStatus) LovmeMessageReceiptLogic.labelOf(state) else ""
     val bubbleColor =
         if (forAi) {
             MaterialTheme.colorScheme.surfaceVariant
         } else {
             MaterialTheme.colorScheme.primaryContainer
         }
+    val bubbleTextColor =
+        if (forAi) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        }
     val alignment = if (forAi) Alignment.Start else Alignment.End
 
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = alignment) {
+    val statusLabel: @Composable () -> Unit = {
+        if (statusText.isNotEmpty()) {
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = textSp.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.offset(x = offsetX.dp, y = offsetY.dp),
+            )
+        }
+    }
+    val bubble: @Composable () -> Unit = {
         Box(
-            modifier =
-                Modifier
-                    .offset(x = offsetX.dp, y = offsetY.dp)
-                    .background(bubbleColor, RoundedCornerShape(14.dp)),
+            modifier = Modifier.background(bubbleColor, RoundedCornerShape(14.dp)),
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
+                color = bubbleTextColor,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
-        // 状态文字：气泡旁边这一档在预览里贴着气泡外侧；其余档位落在气泡下方示意
-        //（头像上 / 下与屏幕中间在真实聊天里由头像列 / 列表层画，这里统一落在下方）。
-        if (statusText.isNotEmpty()) {
-            val sidePlacement = position == LovmeReceiptPosition.BUBBLE_SIDE
+    }
+    val avatar: @Composable () -> Unit = {
+        // 头像列：固定 32dp 的圆，尺寸与聊天页的侧排头像一致。
+        Box(
+            modifier =
+                Modifier
+                    .size(32.dp)
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        RoundedCornerShape(50),
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
-                text = "$statusText · $time",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = textSp.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier =
-                    Modifier
-                        .offset(
-                            x = (offsetX + if (sidePlacement) (if (forAi) 6f else -6f) else 0f).dp,
-                            y = offsetY.dp,
-                        )
-                        .padding(top = 2.dp),
+                text = if (forAi) "AI" else "我",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
+    }
+    val avatarColumn: @Composable () -> Unit = {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.width(34.dp),
+        ) {
+            if (position == LovmeReceiptPosition.AVATAR_ABOVE) {
+                statusLabel()
+            }
+            avatar()
+            if (position == LovmeReceiptPosition.AVATAR_BELOW) {
+                statusLabel()
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalAlignment = alignment,
+    ) {
+        // 屏幕中间一档：画在本条消息上方（聊天页里属于列表层）
+        if (position == LovmeReceiptPosition.SCREEN_MIDDLE) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
+                statusLabel()
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = if (forAi) Arrangement.Start else Arrangement.End,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (forAi) {
+                avatarColumn()
+                Spacer(modifier = Modifier.width(6.dp))
+                Column(horizontalAlignment = Alignment.Start) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        bubble()
+                        if (position == LovmeReceiptPosition.BUBBLE_SIDE) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            statusLabel()
+                        }
+                    }
+                    if (position == LovmeReceiptPosition.BUBBLE_BELOW) {
+                        statusLabel()
+                    }
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        if (position == LovmeReceiptPosition.BUBBLE_SIDE) {
+                            statusLabel()
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+                        bubble()
+                    }
+                    if (position == LovmeReceiptPosition.BUBBLE_BELOW) {
+                        statusLabel()
+                    }
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                avatarColumn()
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
     }
 }
+
 
 @Composable
 private fun ReceiptDivider() {
