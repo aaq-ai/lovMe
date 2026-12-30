@@ -1694,6 +1694,7 @@ internal fun SegmentedAiMessageLayout(
                         taskResults = taskResults,
                         onRefreshTasks = onRefreshTasks,
                         onSegmentLongPress = onSegmentLongPress,
+                        aiReceiptState = aiReceiptState,
                     )
                 }
             }
