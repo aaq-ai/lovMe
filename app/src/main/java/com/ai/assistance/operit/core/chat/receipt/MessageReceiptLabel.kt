@@ -163,6 +163,6 @@ internal fun lovmeMarkAiReadWhenVisible(
         onScreen = coords.size.width > 0 &&
             coords.size.height > 0 &&
             view.isAttachedToWindow &&
-            view.windowVisibilityState == android.view.View.VISIBLE
+            view.visibility == android.view.View.VISIBLE
     }
 }
