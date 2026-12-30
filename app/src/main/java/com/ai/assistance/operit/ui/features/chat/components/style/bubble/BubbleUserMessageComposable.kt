@@ -560,10 +560,13 @@ fun BubbleUserMessageComposable(
                             contentDescription = context.getString(R.string.user_uploaded_image),
                             onOpen = { bitmap ->
                                 if (!enableDialogs) return@LovmeAttachmentImageThumbnail
+                                // 点开要看原图：把附件路径带过去，查看页按屏幕尺寸重新解码，
+                                // 不能拿 120dp 的缩略图放大（会一片糊）。
                                 val viewerImages =
                                     listOf(
                                         com.ai.assistance.operit.ui.features.chat.components.ViewerImage(
                                             bitmap = bitmap,
+                                            imageFilePath = attachment.id,
                                         ),
                                     )
                                 if (imageViewerLauncher != null) {

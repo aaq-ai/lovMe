@@ -23,6 +23,7 @@ import com.ai.assistance.operit.ui.features.settings.components.ColorPickerDialo
 import com.ai.assistance.operit.ui.features.settings.sections.ThemeSettingsAvatarSection
 import com.ai.assistance.operit.ui.features.settings.sections.ThemeSettingsChatStyleSection
 import com.ai.assistance.operit.ui.features.settings.sections.ThemeSettingsDisplayOptionsSection
+import com.ai.assistance.operit.ui.features.settings.sections.ThemeSettingsReceiptSection
 import com.ai.assistance.operit.ui.theme.getTextColorForBackground
 import com.ai.assistance.operit.util.AppLogger
 import com.ai.assistance.operit.util.FileUtils
@@ -603,6 +604,17 @@ internal fun ThemeSettingsChatTab(
     val showInputProcessingStatusInput = values.requiredBoolean("show_input_processing_status")
     val showChatFloatingDotsAnimationInput =
         values.requiredBoolean("show_chat_floating_dots_animation")
+    // 送达 / 已读：设置区的输入。位置/微调对象是字符串档位，其余按类型取。
+    val receiptShowUserStatusInput = values.requiredBoolean("receipt_show_user_status")
+    val receiptShowAiStatusInput = values.requiredBoolean("receipt_show_ai_status")
+    val receiptUserPositionInput = values.requiredString("receipt_user_position")
+    val receiptAiPositionInput = values.requiredString("receipt_ai_position")
+    val receiptAdjustModeInput = values.requiredString("receipt_adjust_mode")
+    val receiptTextSpInput = values.requiredFloat("receipt_text_sp")
+    val receiptUserOffsetXInput = values.requiredFloat("receipt_user_offset_x_dp")
+    val receiptUserOffsetYInput = values.requiredFloat("receipt_user_offset_y_dp")
+    val receiptAiOffsetXInput = values.requiredFloat("receipt_ai_offset_x_dp")
+    val receiptAiOffsetYInput = values.requiredFloat("receipt_ai_offset_y_dp")
     val recentColors by editorSession.recentColorsFlow.collectAsState(initial = emptyList())
     var showColorPicker by remember { mutableStateOf(false) }
     var currentColorPickerMode by remember { mutableStateOf("bubbleUserBubble") }
@@ -719,6 +731,21 @@ internal fun ThemeSettingsChatTab(
         previewAiAvatarUri = aiAvatarUriInput,
         avatarImagePicker = runtime.avatarImagePicker,
         onAvatarPickerModeChange = runtime.onAvatarPickerModeChange,
+    )
+
+    ThemeSettingsReceiptSection(
+        cardColors = cardColors,
+        editorSession = editorSession,
+        showUserStatusInput = receiptShowUserStatusInput,
+        showAiStatusInput = receiptShowAiStatusInput,
+        userPositionInput = receiptUserPositionInput,
+        aiPositionInput = receiptAiPositionInput,
+        adjustModeInput = receiptAdjustModeInput,
+        textSpInput = receiptTextSpInput,
+        userOffsetXInput = receiptUserOffsetXInput,
+        userOffsetYInput = receiptUserOffsetYInput,
+        aiOffsetXInput = receiptAiOffsetXInput,
+        aiOffsetYInput = receiptAiOffsetYInput,
     )
 
     ThemeSettingsDisplayOptionsSection(
