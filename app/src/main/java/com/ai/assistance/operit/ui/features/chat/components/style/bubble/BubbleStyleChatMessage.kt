@@ -17,7 +17,14 @@ import com.ai.assistance.operit.util.stream.Stream
  */
 import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptState
 import com.ai.assistance.operit.core.chat.receipt.LovmeReceiptWrapped
+import com.ai.assistance.operit.core.chat.receipt.LocalLovmeSegmentReceiptDrawn
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.ai.assistance.operit.data.preferences.DisplayPreferencesManager
 
 @Composable
 fun BubbleStyleChatMessage(
@@ -67,6 +74,14 @@ fun BubbleStyleChatMessage(
     aiReceiptState: LovmeReceiptState = LovmeReceiptState.NONE,
 ) {
     val lovmeSnapshot = LocalThemePreferenceSnapshot.current
+    // 分条气泡开着时，状态由每段自己画（见 SegmentedAiMessageContent），
+    // 外层这次只做已读登记，不重复画一份。
+    val lovmeContext = LocalContext.current
+    val lovmeSegmentedBubbleMode =
+        DisplayPreferencesManager.getInstance(lovmeContext)
+            .segmentedBubbleMode
+            .collectAsState(initial = true)
+            .value
     when (message.sender) {
         "user" -> {
             // 只有「用户刚发出去的那一条」播入场动画。历史消息、AI 消息、切会话后
@@ -101,6 +116,7 @@ fun BubbleStyleChatMessage(
             }
         }
         "ai" -> {
+            CompositionLocalProvider(LocalLovmeSegmentReceiptDrawn provides lovmeSegmentedBubbleMode) {
             Column {
             LovmeReceiptWrapped(
                 chatId = chatId,
@@ -136,6 +152,7 @@ fun BubbleStyleChatMessage(
                 bubbleColor = aiMessageColor,
                 textColor = aiTextColor,
             )
+            }
             }
         }
         "summary" -> {
