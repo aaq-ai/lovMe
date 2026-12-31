@@ -167,6 +167,8 @@ internal fun cleanMessageContentForCopy(content: String): String {
         // 移除多媒体链接标签
         .let(MediaLinkParser::removeImageLinks)
         .let(MediaLinkParser::removeMediaLinks)
+        // AI 语音条标签：复制文本时只留朗读文字，不把 XML 带出去
+        .let(AiMessageSegmenter::stripVoiceTags)
         // 分条标记：纯文本与 Markdown 页换成一个空行，代码块与行内代码里的保留
         .let(AiMessageSegmenter::blankLineBubbleBreaks)
         .trim()

@@ -479,6 +479,7 @@ fun BubbleAiMessageComposable(
                         is AiMessageSegment.Body -> segment
                         // 表情跟正文一样该显示，只是把「思考过程」隐藏时不该把它也抹了。
                         is AiMessageSegment.Sticker -> segment
+                        is AiMessageSegment.Voice -> segment
                         is AiMessageSegment.Process ->
                             segment.steps
                                 .filterNot { it is ProcessStep.Thinking }
@@ -568,8 +569,10 @@ fun BubbleAiMessageComposable(
         remember(optionDisplayBody) {
             // 关掉分条气泡时直接走原版渲染，这里也得把标签拆了，
             // 否则用户会看到一串没人读的 XML。
-            SereinTagParser.stripTags(
-                AiMessageSegmenter.stripBubbleBreakMarkers(optionDisplayBody)
+            AiMessageSegmenter.stripVoiceTags(
+                SereinTagParser.stripTags(
+                    AiMessageSegmenter.stripBubbleBreakMarkers(optionDisplayBody)
+                )
             )
         }
     // 流式输出时只有最后一个正文段还在长，其余段已经定型，不必跟着重组。

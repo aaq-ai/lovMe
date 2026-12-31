@@ -241,7 +241,8 @@ internal fun SegmentedAiMessageContent(
                         MediaLinkDisplay.hideImageLinkTags(segment.text).isNotBlank()
                 }
             val firstSticker = segments.firstOrNull { it is AiMessageSegment.Sticker }
-            (firstTextBody ?: firstSticker)?.key
+            val firstVoice = segments.firstOrNull { it is AiMessageSegment.Voice }
+            (firstTextBody ?: firstSticker ?: firstVoice)?.key
         }
 
     Column(
@@ -428,6 +429,32 @@ internal fun SegmentedAiMessageContent(
                                 }
                             }
                         }
+                    is AiMessageSegment.Voice -> {
+                        val voiceBubble: @Composable () -> Unit = {
+                            AiVoiceSegmentBubble(
+                                text = segment.text,
+                                textColor = textColor,
+                                backgroundColor = backgroundColor,
+                                shape = shape,
+                                imageStyle = imageStyle,
+                                waterGlassEnabled = waterGlassEnabled,
+                                liquidGlassEnabled = liquidGlassEnabled,
+                            )
+                        }
+                        if (
+                            sideLayout &&
+                                timestampLabel.isNotEmpty() &&
+                                segment.key == timestampSegmentKey
+                        ) {
+                            BubbleSideTimestampRow(
+                                timestampLabel = timestampLabel,
+                                showTimestamp = true,
+                                alignEnd = false,
+                            ) { voiceBubble() }
+                        } else {
+                            voiceBubble()
+                        }
+                    }
                     is AiMessageSegment.Sticker -> {
                         val stickerBubble: @Composable () -> Unit = {
                             StickerBubble(
@@ -483,6 +510,75 @@ internal fun SegmentedAiMessageContent(
             }
         }
     }
+}
+
+/**
+ * 一段 AI 语音条的气泡。和正文气泡同一套皮（背景图 / 玻璃 / 圆角），
+ * 内容换成可点击播放的语音条。开关关着时语音条自己不画，这里也就只剩空气泡，
+ * 所以先在调用前判断，没开就不渲染。
+ */
+@Composable
+private fun AiVoiceSegmentBubble(
+    text: String,
+    textColor: Color,
+    backgroundColor: Color,
+    shape: CornerBasedShape,
+    imageStyle: BubbleImageStyleConfig?,
+    waterGlassEnabled: Boolean,
+    liquidGlassEnabled: Boolean,
+) {
+    val context = LocalContext.current
+    if (!com.ai.assistance.operit.data.preferences.AiVoiceBarPreferences.isEnabled(context)) {
+        // 开关没开：不画语音条，也不画空气泡。
+        return
+    }
+    com.ai.assistance.operit.ui.features.chat.components.voice.AiVoiceBar(
+            text = text,
+            textColor = textColor,
+            enabled = true,
+            bubble = { modifier, inner ->
+                if (imageStyle != null) {
+                    BubbleImageBackgroundSurface(
+                        imageStyle = imageStyle,
+                        shape = shape,
+                        modifier = modifier,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        inner()
+                    }
+                } else {
+                    Surface(
+                        modifier =
+                            modifier
+                                .waterGlass(
+                                    enabled = waterGlassEnabled,
+                                    shape = shape,
+                                    containerColor = backgroundColor,
+                                    shadowElevation = 10.dp,
+                                    borderWidth = 0.7.dp,
+                                    overlayAlphaBoost = 0.08f,
+                                )
+                                .liquidGlass(
+                                    enabled = liquidGlassEnabled,
+                                    shape = shape,
+                                    containerColor = backgroundColor,
+                                    shadowElevation = 10.dp,
+                                    borderWidth = 0.28.dp,
+                                    blurRadius = 28.dp,
+                                    overlayAlphaBoost = 0.10f,
+                                    enableLens = false,
+                                ),
+                        shape = shape,
+                        color =
+                            if (liquidGlassEnabled || waterGlassEnabled) Color.Transparent
+                            else backgroundColor,
+                        tonalElevation = if (liquidGlassEnabled || waterGlassEnabled) 0.dp else 2.dp,
+                    ) {
+                        inner()
+                    }
+                }
+            },
+        )
 }
 
 @Composable
