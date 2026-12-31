@@ -45,6 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Slider
@@ -74,6 +75,7 @@ import com.ai.assistance.operit.api.voice.HttpTtsResponsePipelineStep
 import com.ai.assistance.operit.api.voice.VoiceServiceFactory
 import com.ai.assistance.operit.data.preferences.SpeechServiceProfilesPreferences
 import com.ai.assistance.operit.data.preferences.AiVoiceBarPreferences
+import com.ai.assistance.operit.data.preferences.AiVoiceToneStore
 import com.ai.assistance.operit.data.preferences.SpeechServicesPreferences
 import com.ai.assistance.operit.util.AppLogger
 import kotlinx.coroutines.launch
@@ -134,6 +136,17 @@ fun SpeechServicesSettingsScreen(
     var ttsHttpAdvancedExpanded by remember { mutableStateOf(false) }
     var aiVoiceExpanded by remember { mutableStateOf(false) }
     var aiVoiceEnabled by remember { mutableStateOf(AiVoiceBarPreferences.isEnabled(context)) }
+    val toneStore = remember { AiVoiceToneStore.getInstance(context) }
+    var characterCards by remember { mutableStateOf<List<com.ai.assistance.operit.data.model.CharacterCard>>(emptyList()) }
+    var showAddToneDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        characterCards =
+            runCatching {
+                com.ai.assistance.operit.data.preferences.CharacterCardManager
+                    .getInstance(context)
+                    .getAllCharacterCards()
+            }.getOrElse { emptyList() }
+    }
 
     LaunchedEffect(ttsProfileError, sttProfileError) {
         val message = ttsProfileError ?: sttProfileError
@@ -2360,6 +2373,137 @@ fun SpeechServicesSettingsScreen(
                                             },
                                         )
                                     }
+                                    // —— 音色 ——
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        text = "音色",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        text =
+                                            "可保存多个命名音色，每个音色关联服务商、音色 ID 和模型；默认音色：" +
+                                                (toneStore.data.tones.firstOrNull { it.id == toneStore.data.defaultToneId }?.name
+                                                    ?: "未设置"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    if (toneStore.data.tones.isEmpty()) {
+                                        Text(
+                                            text = "还没有音色，先添加一个。",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    } else {
+                                        toneStore.data.tones.forEach { tone ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                RadioButton(
+                                                    selected = toneStore.data.defaultToneId == tone.id,
+                                                    onClick = { toneStore.setDefaultTone(tone.id) },
+                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = tone.name,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                    )
+                                                    Text(
+                                                        text = listOfNotNull(
+                                                            tone.provider.takeIf { it.isNotBlank() },
+                                                            tone.voiceId.takeIf { it.isNotBlank() },
+                                                            tone.model.takeIf { it.isNotBlank() },
+                                                        ).joinToString(" · "),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                                IconButton(onClick = { toneStore.removeTone(tone.id) }) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Delete,
+                                                        contentDescription = "删除音色",
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    OutlinedButton(
+                                        onClick = { showAddToneDialog = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("添加音色")
+                                    }
+
+                                    // —— 角色音色绑定 ——
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        text = "角色音色绑定",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        text = "未绑定的角色跟随默认音色；按角色卡的稳定 ID 绑定，不按显示名匹配，也不在角色里保存密钥。",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    if (characterCards.isEmpty()) {
+                                        Text(
+                                            text = "还没有角色卡。",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    } else {
+                                        characterCards.forEach { card ->
+                                            val boundId = toneStore.data.roleBindings[card.id]
+                                            val boundName = toneStore.toneById(boundId)?.name ?: "跟随默认"
+                                            var expanded by remember(card.id) { mutableStateOf(false) }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(
+                                                    text = card.name,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                Box {
+                                                    TextButton(onClick = { expanded = true }) {
+                                                        Text(boundName)
+                                                    }
+                                                    DropdownMenu(
+                                                        expanded = expanded,
+                                                        onDismissRequest = { expanded = false },
+                                                    ) {
+                                                        DropdownMenuItem(
+                                                            text = { Text("跟随默认") },
+                                                            onClick = {
+                                                                toneStore.setRoleBinding(card.id, null)
+                                                                expanded = false
+                                                            },
+                                                        )
+                                                        toneStore.data.tones.forEach { tone ->
+                                                            DropdownMenuItem(
+                                                                text = { Text(tone.name) },
+                                                                onClick = {
+                                                                    toneStore.setRoleBinding(card.id, tone.id)
+                                                                    expanded = false
+                                                                },
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2386,6 +2530,71 @@ fun SpeechServicesSettingsScreen(
                 }
             }
         }
+    }
+
+    if (showAddToneDialog) {
+        var toneName by remember { mutableStateOf("") }
+        var toneProvider by remember { mutableStateOf("") }
+        var toneVoiceId by remember { mutableStateOf("") }
+        var toneModel by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAddToneDialog = false },
+            title = { Text("添加音色") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = toneName,
+                        onValueChange = { toneName = it },
+                        label = { Text("名称") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = toneProvider,
+                        onValueChange = { toneProvider = it },
+                        label = { Text("服务商") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = toneVoiceId,
+                        onValueChange = { toneVoiceId = it },
+                        label = { Text("音色 ID") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = toneModel,
+                        onValueChange = { toneModel = it },
+                        label = { Text("模型") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val name = toneName.trim()
+                        if (name.isNotEmpty()) {
+                            toneStore.addTone(name, toneProvider, toneVoiceId, toneModel)
+                            showAddToneDialog = false
+                        }
+                    },
+                    enabled = toneName.trim().isNotEmpty(),
+                ) {
+                    Text("添加")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddToneDialog = false }) {
+                    Text("取消")
+                }
+            },
+        )
     }
 
     if (simpleTtsShowVoiceDialog) {

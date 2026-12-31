@@ -338,13 +338,7 @@ class SimpleVoiceProvider(
                     }
                 )
                 val params = Bundle()
-                val result =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        textToSpeech.synthesizeToFile(text, params, file, utteranceId)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        textToSpeech.synthesizeToFile(text, params, file.absolutePath)
-                    }
+                val result = textToSpeech.synthesizeToFile(text, params, file, utteranceId)
                 if (result != TextToSpeech.SUCCESS) {
                     if (continuation.isActive) continuation.resume(null)
                 }

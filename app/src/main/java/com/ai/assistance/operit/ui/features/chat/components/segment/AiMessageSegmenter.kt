@@ -352,6 +352,7 @@ object AiMessageSegmenter {
         var processIndex = 0
         var bodyIndex = 0
         var stickerIndex = 0
+        var voiceIndex = 0
 
         fun flushProcess() {
             if (pendingSteps.isEmpty()) return

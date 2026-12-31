@@ -46,11 +46,14 @@ fun AiVoiceBar(
     bubble: @Composable (Modifier, @Composable () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
-    var audioPath by remember(text) { mutableStateOf<String?>(null) }
-    var failed by remember(text) { mutableStateOf(false) }
-    LaunchedEffect(text) {
+    val cardId = com.ai.assistance.operit.core.chat.voice.LocalAiVoiceCardId.current
+    // 读一下音色表：默认音色或角色绑定换了之后要重新合成。
+    val toneData = com.ai.assistance.operit.data.preferences.AiVoiceToneStore.getInstance(context).data
+    var audioPath by remember(text, cardId, toneData) { mutableStateOf<String?>(null) }
+    var failed by remember(text, cardId, toneData) { mutableStateOf(false) }
+    LaunchedEffect(text, cardId, toneData) {
         if (!enabled) return@LaunchedEffect
-        val file: File? = AiVoiceSynthesizer.audioFor(context, text)
+        val file: File? = AiVoiceSynthesizer.audioFor(context, text, cardId)
         if (file != null && file.isFile && file.length() > 0L) {
             audioPath = file.absolutePath
         } else {

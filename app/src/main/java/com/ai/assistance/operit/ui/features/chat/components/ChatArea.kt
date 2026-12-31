@@ -295,6 +295,28 @@ fun ChatArea(
             com.ai.assistance.operit.core.chat.receipt.MessageReceiptStore
                 .observeChat(context, currentChatId)
         }.collectAsState(initial = emptyMap()).value
+    // AI 语音条选音色：当前聊天的角色卡 ID（按 chat.characterCardName 再查卡 ID）。
+    // 查不到就 null，语音条跟随默认音色。
+    var aiVoiceCardId by remember(currentChatId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(currentChatId) {
+        aiVoiceCardId =
+            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val chat =
+                        com.ai.assistance.operit.data.db.AppDatabase.getDatabase(context)
+                            .chatDao()
+                            .getChatById(currentChatId)
+                    val cardName = chat?.characterCardName?.trim()?.takeIf { it.isNotBlank() }
+                    if (cardName == null) null
+                    else
+                        com.ai.assistance.operit.data.preferences.CharacterCardManager
+                            .getInstance(context)
+                            .findCharacterCardByName(cardName)
+                            ?.id
+                            ?.takeIf { it.isNotBlank() }
+                }.getOrNull()
+            }
+    }
     val themeSnapshot = LocalThemePreferenceSnapshot.current
     val showMessageTokenStats = themeSnapshot.showMessageTokenStats
     val showMessageTimingStats = themeSnapshot.showMessageTimingStats
@@ -462,7 +484,10 @@ fun ChatArea(
             showLoadingIndicator &&
             chatStyle == ChatStyle.BUBBLE &&
             lastMessage?.sender == "ai"
-    Box(
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.ai.assistance.operit.core.chat.voice.LocalAiVoiceCardId provides aiVoiceCardId
+    ) {
+        Box(
         modifier =
             modifier
                 .background(Color.Transparent)
@@ -794,6 +819,7 @@ fun ChatArea(
         )
     }
 }
+    }
 
 /** 单个消息项组件 将消息渲染逻辑提取到单独的组件，减少重组范围 */
 @OptIn(ExperimentalFoundationApi::class)

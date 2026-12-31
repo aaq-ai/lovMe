@@ -3,6 +3,7 @@ package com.ai.assistance.operit.core.chat.voice
 import android.content.Context
 import com.ai.assistance.operit.api.voice.VoiceServiceFactory
 import com.ai.assistance.operit.data.preferences.AiVoiceBarPreferences
+import com.ai.assistance.operit.data.preferences.AiVoiceToneStore
 import com.ai.assistance.operit.util.AppLogger
 import java.io.File
 import java.security.MessageDigest
@@ -19,10 +20,13 @@ object AiVoiceSynthesizer {
     private val cache = ConcurrentHashMap<String, File>()
 
     /** 没有开启开关时返回 null，调用方直接不画语音条。 */
-    suspend fun audioFor(context: Context, text: String): File? {
+    suspend fun audioFor(context: Context, text: String, cardId: String? = null): File? {
         if (text.isBlank()) return null
         if (!AiVoiceBarPreferences.isEnabled(context)) return null
-        val key = hashKey(text)
+        val tone = AiVoiceToneStore.getInstance(context).toneForCard(cardId)
+        val voice = tone?.voiceId.orEmpty().trim()
+        val model = tone?.model.orEmpty().trim()
+        val key = hashKey(text + "|" + voice + "|" + model)
         cache[key]?.takeIf { it.isFile && it.length() > 0L }?.let { return it }
         return try {
             val dir = File(context.applicationContext.filesDir, "ai_voice").apply { mkdirs() }
@@ -32,7 +36,10 @@ object AiVoiceSynthesizer {
                 return target
             }
             val service = VoiceServiceFactory.getInstance(context.applicationContext)
-            val temp = service.synthesizeToFile(text)
+            val extra = linkedMapOf<String, String>()
+            if (voice.isNotBlank()) extra["voice"] = voice
+            if (model.isNotBlank()) extra["model"] = model
+            val temp = service.synthesizeToFile(text, extra)
             if (temp == null || !temp.isFile || temp.length() == 0L) {
                 AppLogger.w(TAG, "TTS 引擎不支持合成到文件或合成结果为空")
                 return null
