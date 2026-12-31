@@ -444,7 +444,9 @@ private fun ReceiptPreviewRow(
         } else {
             MaterialTheme.colorScheme.onPrimaryContainer
         }
-    val alignment = if (forAi) Alignment.Start else Alignment.End
+    val horizontalAlignment: Alignment.Horizontal =
+        if (forAi) Alignment.Start else Alignment.End
+    val boxAlignment: Alignment = if (forAi) Alignment.TopStart else Alignment.TopEnd
 
     val statusLabel: @Composable () -> Unit = {
         if (statusText.isNotEmpty()) {
@@ -504,11 +506,11 @@ private fun ReceiptPreviewRow(
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalAlignment = alignment,
+        horizontalAlignment = horizontalAlignment,
     ) {
         // 屏幕中间一档：画在本条消息上方（聊天页里属于列表层）
         if (position == LovmeReceiptPosition.SCREEN_MIDDLE) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = boxAlignment) {
                 statusLabel()
             }
         }
