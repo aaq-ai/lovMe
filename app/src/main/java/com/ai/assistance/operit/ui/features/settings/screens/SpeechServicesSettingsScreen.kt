@@ -2683,7 +2683,7 @@ fun SpeechServicesSettingsScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "语速 ${"%\.2f".format(toneSpeed)}",
+                        text = "语速 ${"%.2f".format(toneSpeed)}",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Slider(
