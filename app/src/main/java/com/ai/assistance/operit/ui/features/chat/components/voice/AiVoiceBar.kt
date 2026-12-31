@@ -2,10 +2,13 @@ package com.ai.assistance.operit.ui.features.chat.components.voice
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -32,10 +35,9 @@ import kotlinx.coroutines.flow.map
 import java.io.File
 
 /**
- * AI 语音条：把一段文字合成成音频后显示成可点击播放的条。
+ * AI 语音条：上半是播放按钮+波形+时长，下半是分隔线+朗读文字。
  *
- * 合成结果按文字哈希缓存到 filesDir/ai_voice，第二次看到同一句直接播放。
- * 合成失败或开关没开时返回 null，调用方不画（退化成没有语音条）。
+ * 和用户语音条同一套播放器（VoicePlaybackController），同一套波形绘制。
  */
 @Composable
 fun AiVoiceBar(
@@ -47,7 +49,6 @@ fun AiVoiceBar(
 ) {
     val context = LocalContext.current
     val cardId = com.ai.assistance.operit.core.chat.voice.LocalAiVoiceCardId.current
-    // 读一下音色表：默认音色或角色绑定换了之后要重新合成。
     val toneData = com.ai.assistance.operit.data.preferences.AiVoiceToneStore.getInstance(context).data
     var audioPath by remember(text, cardId, toneData) { mutableStateOf<String?>(null) }
     var failed by remember(text, cardId, toneData) { mutableStateOf(false) }
@@ -62,7 +63,6 @@ fun AiVoiceBar(
     }
     val path = audioPath
     if (path == null) {
-        // 还没合成好 / 合成失败：只显示一句灰字，不占一个空条。
         if (failed) {
             Text(
                 text = "语音合成失败",
@@ -81,32 +81,75 @@ fun AiVoiceBar(
     val playback = playbackForClip.collectAsState(initial = null)
     val isPlaying by remember(playback) { derivedStateOf { playback.value?.playing == true } }
     val durationMs by rememberVoiceClipDuration(path, missing = false)
+    val label = if (isPlaying) "暂停语音" else "播放语音"
     bubble(
-        modifier.clickable(role = Role.Button, onClickLabel = if (isPlaying) "暂停语音" else "播放语音") {
+        modifier.clickable(role = Role.Button, onClickLabel = label, enabled = enabled) {
             VoicePlaybackController.toggle(context, path, durationMs ?: 0L)
         }
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = null,
-                tint = textColor,
-                modifier = Modifier.size(20.dp),
+        Column {
+            // 上半：播放按钮 + 波形 + 时长
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(20.dp),
+                )
+                // 波形：复用 VoiceClipBar 里的同一套函数
+                androidx.compose.foundation.Canvas(
+                    modifier = Modifier.weight(1f).height(20.dp)
+                ) {
+                    if (size.width <= 0f) return@Canvas
+                    val count = (size.width / 4.dp.toPx()).toInt().coerceAtLeast(1)
+                    val step = size.width / count
+                    val strokeWidth = minOf(2.dp.toPx(), step / 2f)
+                    fun drawBars(tint: Color) {
+                        repeat(count) { index ->
+                            val x = (index + 0.5f) * step
+                            val frac = voiceWaveBarFraction(path, index)
+                            val halfH = (size.height - strokeWidth) * frac / 2f
+                            drawLine(
+                                tint,
+                                androidx.compose.ui.geometry.Offset(x, center.y - halfH),
+                                androidx.compose.ui.geometry.Offset(x, center.y + halfH),
+                                strokeWidth,
+                                androidx.compose.ui.graphics.StrokeCap.Round,
+                            )
+                        }
+                    }
+                    drawBars(textColor.copy(alpha = textColor.alpha * 0.30f))
+                    val progressWidth = size.width * (
+                        playback.value?.let { state ->
+                            if (state.durationMs > 0L) state.positionMs.toFloat() / state.durationMs else 0f
+                        } ?: 0f
+                    ).coerceIn(0f, 1f)
+                    if (progressWidth > 0f) {
+                        clipRect(right = progressWidth) { drawBars(textColor) }
+                    }
+                }
+                Text(
+                    text = durationMs?.let(::formatVoiceSeconds) ?: "…",
+                    color = textColor,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                )
+            }
+            // 分隔线
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(),
+                color = textColor.copy(alpha = 0.15f),
             )
+            // 下半：朗读文字
             Text(
                 text = text,
                 color = textColor,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-            )
-            Text(
-                text = durationMs?.let(::formatVoiceSeconds) ?: "…",
-                color = textColor.copy(alpha = 0.7f),
-                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
     }

@@ -436,12 +436,25 @@ internal fun SegmentedAiMessageContent(
                                 textColor = textColor,
                                 backgroundColor = backgroundColor,
                                 shape = shape,
+                                maxBubbleWidth = maxBubbleWidth,
                                 imageStyle = imageStyle,
                                 waterGlassEnabled = waterGlassEnabled,
                                 liquidGlassEnabled = liquidGlassEnabled,
                             )
                         }
-                        if (
+                        if (sideLayout && segmentAvatarColumn != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                segmentAvatarColumn()
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f, fill = false)
+                                        .padding(top = segmentAvatarTopOffset),
+                                ) { voiceBubble() }
+                            }
+                        } else if (
                             sideLayout &&
                                 timestampLabel.isNotEmpty() &&
                                 segment.key == timestampSegmentKey
@@ -523,6 +536,7 @@ private fun AiVoiceSegmentBubble(
     textColor: Color,
     backgroundColor: Color,
     shape: CornerBasedShape,
+    maxBubbleWidth: Dp = 280.dp,
     imageStyle: BubbleImageStyleConfig?,
     waterGlassEnabled: Boolean,
     liquidGlassEnabled: Boolean,
@@ -536,6 +550,7 @@ private fun AiVoiceSegmentBubble(
             text = text,
             textColor = textColor,
             enabled = true,
+            modifier = Modifier.widthIn(max = maxBubbleWidth),
             bubble = { modifier, inner ->
                 if (imageStyle != null) {
                     BubbleImageBackgroundSurface(
