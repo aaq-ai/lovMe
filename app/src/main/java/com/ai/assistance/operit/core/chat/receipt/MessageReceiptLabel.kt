@@ -154,21 +154,17 @@ fun LovmeReceiptWrapped(
                 horizontalArrangement = if (forAi) Arrangement.Start else Arrangement.End,
                 verticalAlignment = Alignment.Bottom,
             ) {
-                // 之前用 weight(1f) 撑满：气泡自己靠边，状态被拍到屏幕最左/最右，
-                // 看起来「0dp 就在屏幕边上、拉到头才一半」。现在整行 wrap 内容，
-                // 状态紧贴气泡外侧（我方在气泡左边、AI 在气泡右边）。
-                if (!forAi) {
+                // 我方「气泡旁边」不由这里画：用户气泡内部自带 BoxWithConstraints(fillMaxWidth)，
+                // 放进 Row 里会把整行撑满，状态就贴到屏幕最左、长消息还会盖住它。
+                // 现在由 BubbleUserMessageComposable 在气泡同一行里画（紧贴气泡左沿）。
+                if (forAi) {
+                    bubble()
+                    Spacer(modifier = Modifier.width(4.dp))
                     if (!drawnInSegments) {
                         LovmeReceiptLabel(state = state, forAi = forAi)
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    bubble()
                 } else {
                     bubble()
-                    Spacer(modifier = Modifier.width(4.dp))
-                    if (!drawnInSegments) {
-                        LovmeReceiptLabel(state = state, forAi = forAi)
-                    }
                 }
             }
 

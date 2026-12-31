@@ -740,6 +740,29 @@ fun BubbleUserMessageComposable(
                         }
                     }
                 }
+                // 「气泡旁边」的用户侧状态画在气泡左侧的同一行里：这样它紧贴气泡
+                // 左边缘，长消息/短消息都跟着气泡实际宽度走（之前画在外层整行里，
+                // 会贴到屏幕边上）。
+                val textBubbleWithReceipt: @Composable () -> Unit = {
+                    if (sideLayout &&
+                        receiptState != LovmeReceiptState.NONE &&
+                        com.ai.assistance.operit.core.chat.receipt
+                            .lovmeResolveReceiptPosition(themeSnapshot.receiptUserPosition) ==
+                            com.ai.assistance.operit.core.chat.receipt
+                                .LovmeReceiptPosition.BUBBLE_SIDE
+                    ) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            com.ai.assistance.operit.core.chat.receipt.LovmeReceiptLabel(
+                                state = receiptState,
+                                forAi = false,
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            textBubble()
+                        }
+                    } else {
+                        textBubble()
+                    }
+                }
                 if (sideLayout) {
                     BubbleSideTimestampRow(
                         timestampLabel = sideTimestampLabel,
@@ -747,9 +770,9 @@ fun BubbleUserMessageComposable(
                         alignEnd = true,
                         timestampClickable = timeInjectionAvailable,
                         onTimestampClick = { showTimeInjection = true },
-                    ) { textBubble() }
+                    ) { textBubbleWithReceipt() }
                 } else {
-                    textBubble()
+                    textBubbleWithReceipt()
                 }
             }
         }
