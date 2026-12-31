@@ -2,6 +2,14 @@ package com.ai.assistance.operit.core.chat.voice
 
 import android.content.Context
 import com.ai.assistance.operit.api.voice.VoiceServiceFactory
+import com.ai.assistance.operit.api.voice.VoiceService
+import com.ai.assistance.operit.api.voice.HttpVoiceProvider
+import com.ai.assistance.operit.api.voice.MiniMaxVoiceProvider
+import com.ai.assistance.operit.api.voice.MimoVoiceProvider
+import com.ai.assistance.operit.api.voice.DoubaoVoiceProvider
+import com.ai.assistance.operit.data.preferences.AiVoiceProvider
+import com.ai.assistance.operit.data.preferences.AiVoiceTone
+import com.ai.assistance.operit.data.preferences.SpeechServicesPreferences
 import com.ai.assistance.operit.data.preferences.AiVoiceBarPreferences
 import com.ai.assistance.operit.data.preferences.AiVoiceToneStore
 import com.ai.assistance.operit.util.AppLogger
@@ -35,10 +43,15 @@ object AiVoiceSynthesizer {
                 cache[key] = target
                 return target
             }
-            val service = VoiceServiceFactory.getInstance(context.applicationContext)
             val extra = linkedMapOf<String, String>()
             if (voice.isNotBlank()) extra["voice"] = voice
             if (model.isNotBlank()) extra["model"] = model
+            // 有独立 apiKey 的音色用自己的服务实例合成，没有时退回全局 TTS
+            val service = if (tone != null && tone.apiKey.isNotBlank()) {
+                createServiceForTone(context, tone)
+            } else {
+                VoiceServiceFactory.getInstance(context.applicationContext)
+            }
             val temp = service.synthesizeToFile(text, extra)
             if (temp == null || !temp.isFile || temp.length() == 0L) {
                 AppLogger.w(TAG, "TTS 引擎不支持合成到文件或合成结果为空")
@@ -51,6 +64,32 @@ object AiVoiceSynthesizer {
         } catch (error: Throwable) {
             AppLogger.w(TAG, "AI 语音条合成失败: ${error.message}", error)
             null
+        }
+    }
+
+    /**
+     * 按音色的服务商和 Key 创建一个临时 VoiceService 实例。
+     * 只用于 synthesizeToFile，不走全局单例，不影响正在播放的 TTS。
+     */
+    private suspend fun createServiceForTone(context: Context, tone: AiVoiceTone): VoiceService {
+        val appCtx = context.applicationContext
+        val provider = runCatching { AiVoiceProvider.valueOf(tone.provider) }.getOrNull()
+        val config = SpeechServicesPreferences.TtsHttpConfig(
+            urlTemplate = "",
+            apiKey = tone.apiKey,
+            headers = emptyMap(),
+            voiceId = tone.voiceId,
+            modelName = tone.model,
+        )
+        return when (provider) {
+            AiVoiceProvider.MINIMAX -> MiniMaxVoiceProvider(appCtx, config)
+            AiVoiceProvider.MOSS, AiVoiceProvider.ELEVENLABS, AiVoiceProvider.FISH_AUDIO -> {
+                HttpVoiceProvider(appCtx).apply { setConfiguration(config) }
+            }
+            AiVoiceProvider.CUSTOM_HTTP -> {
+                HttpVoiceProvider(appCtx).apply { setConfiguration(config) }
+            }
+            else -> VoiceServiceFactory.getInstance(appCtx)
         }
     }
 

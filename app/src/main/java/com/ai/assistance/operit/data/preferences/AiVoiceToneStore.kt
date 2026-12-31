@@ -8,12 +8,22 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** 一个命名音色：名字 + 服务商 + 音色 ID + 模型。 */
+/** 支持的 AI 语音条服务商。 */
+enum class AiVoiceProvider(val label: String, val defaultHost: String, val defaultModel: String) {
+    MINIMAX("MiniMax", "api.minimaxi.com", "speech-2.8-hd"),
+    ELEVENLABS("ElevenLabs", "api.elevenlabs.io", "eleven_multilingual_v2"),
+    MOSS("MOSS", "api.mosi.cn", "moss-tts"),
+    FISH_AUDIO("Fish Audio", "api.fish.audio", "s3-pro"),
+    CUSTOM_HTTP("自定义 HTTP", "自定义填写", ""),
+}
+
+/** 一个命名音色：名字 + 服务商 + API Key + 音色 ID + 模型。 */
 @Serializable
 data class AiVoiceTone(
     val id: String,
     val name: String,
     val provider: String = "",
+    val apiKey: String = "",
     val voiceId: String = "",
     val model: String = "",
 )
@@ -63,11 +73,12 @@ class AiVoiceToneStore private constructor(private val context: Context) {
             .apply()
     }
 
-    fun addTone(name: String, provider: String, voiceId: String, model: String): AiVoiceTone {
+    fun addTone(name: String, provider: String, apiKey: String, voiceId: String, model: String): AiVoiceTone {
         val tone = AiVoiceTone(
             id = java.util.UUID.randomUUID().toString(),
             name = name.trim(),
             provider = provider.trim(),
+            apiKey = apiKey.trim(),
             voiceId = voiceId.trim(),
             model = model.trim(),
         )

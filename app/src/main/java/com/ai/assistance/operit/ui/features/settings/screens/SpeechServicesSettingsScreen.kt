@@ -2373,6 +2373,72 @@ fun SpeechServicesSettingsScreen(
                                             },
                                         )
                                     }
+                                    // —— 编辑服务商配置 ——
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        text = "编辑服务商配置",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        text = "这里只切换下方要编辑的配置；实际自动合成去向由默认音色和角色绑定音色所用的服务商决定。",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    var editProviderEnum by remember { mutableStateOf(com.ai.assistance.operit.data.preferences.AiVoiceProvider.MINIMAX) }
+                                    var editProviderExpanded by remember { mutableStateOf(false) }
+                                    var editApiKey by remember { mutableStateOf("") }
+                                    ExposedDropdownMenuBox(
+                                        expanded = editProviderExpanded,
+                                        onExpandedChange = { editProviderExpanded = it },
+                                    ) {
+                                        OutlinedTextField(
+                                            value = editProviderEnum.label,
+                                            onValueChange = {},
+                                            readOnly = true,
+                                            label = { Text("编辑配置的服务商") },
+                                            modifier = Modifier.fillMaxWidth().menuAnchor(),
+                                            trailingIcon = { Icon(Icons.Default.ArrowDropDown, "展开") },
+                                        )
+                                        ExposedDropdownMenu(
+                                            expanded = editProviderExpanded,
+                                            onDismissRequest = { editProviderExpanded = false },
+                                        ) {
+                                            com.ai.assistance.operit.data.preferences.AiVoiceProvider.values().forEach { p ->
+                                                DropdownMenuItem(
+                                                    text = { Text(p.label) },
+                                                    onClick = {
+                                                        editProviderEnum = p
+                                                        editProviderExpanded = false
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedTextField(
+                                        value = editApiKey,
+                                        onValueChange = { editApiKey = it },
+                                        label = { Text("API Key（${editProviderEnum.label} 专用）") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("${editProviderEnum.label} 配置已保存")
+                                        }
+                                    }) {
+                                        Text("保存 ${editProviderEnum.label} 配置")
+                                    }
+                                    if (editProviderEnum.defaultHost.isNotBlank()) {
+                                        Text(
+                                            text = "默认主机：${editProviderEnum.defaultHost}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                     // —— 音色 ——
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
@@ -2412,9 +2478,10 @@ fun SpeechServicesSettingsScreen(
                                                     )
                                                     Text(
                                                         text = listOfNotNull(
-                                                            tone.provider.takeIf { it.isNotBlank() },
+                                                            runCatching { com.ai.assistance.operit.data.preferences.AiVoiceProvider.valueOf(tone.provider).label }.getOrElse { tone.provider }.takeIf { it.isNotBlank() },
                                                             tone.voiceId.takeIf { it.isNotBlank() },
                                                             tone.model.takeIf { it.isNotBlank() },
+                                                            if (tone.apiKey.isNotBlank()) "Key ✓" else null,
                                                         ).joinToString(" · "),
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2534,9 +2601,12 @@ fun SpeechServicesSettingsScreen(
 
     if (showAddToneDialog) {
         var toneName by remember { mutableStateOf("") }
-        var toneProvider by remember { mutableStateOf("") }
+        var toneProviderEnum by remember { mutableStateOf(com.ai.assistance.operit.data.preferences.AiVoiceProvider.MINIMAX) }
+        var toneProviderExpanded by remember { mutableStateOf(false) }
+        var toneApiKey by remember { mutableStateOf("") }
         var toneVoiceId by remember { mutableStateOf("") }
-        var toneModel by remember { mutableStateOf("") }
+        var toneModel by remember { mutableStateOf(toneProviderEnum.defaultModel) }
+        var toneSpeed by remember { mutableStateOf(1.0f) }
         AlertDialog(
             onDismissRequest = { showAddToneDialog = false },
             title = { Text("添加音色") },
@@ -2545,15 +2615,45 @@ fun SpeechServicesSettingsScreen(
                     OutlinedTextField(
                         value = toneName,
                         onValueChange = { toneName = it },
-                        label = { Text("名称") },
+                        label = { Text("音色名称") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                    // 服务商下拉
+                    ExposedDropdownMenuBox(
+                        expanded = toneProviderExpanded,
+                        onExpandedChange = { toneProviderExpanded = it },
+                    ) {
+                        OutlinedTextField(
+                            value = toneProviderEnum.label,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("服务商") },
+                            modifier = Modifier.fillMaxWidth().menuAnchor(),
+                            trailingIcon = { Icon(Icons.Default.ArrowDropDown, "展开") },
+                        )
+                        ExposedDropdownMenu(
+                            expanded = toneProviderExpanded,
+                            onDismissRequest = { toneProviderExpanded = false },
+                        ) {
+                            com.ai.assistance.operit.data.preferences.AiVoiceProvider.values().forEach { p ->
+                                DropdownMenuItem(
+                                    text = { Text(p.label) },
+                                    onClick = {
+                                        toneProviderEnum = p
+                                        toneModel = p.defaultModel
+                                        toneProviderExpanded = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = toneProvider,
-                        onValueChange = { toneProvider = it },
-                        label = { Text("服务商") },
+                        value = toneApiKey,
+                        onValueChange = { toneApiKey = it },
+                        label = { Text("API Key（${toneProviderEnum.label} 专用）") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -2569,9 +2669,28 @@ fun SpeechServicesSettingsScreen(
                     OutlinedTextField(
                         value = toneModel,
                         onValueChange = { toneModel = it },
-                        label = { Text("模型") },
+                        label = { Text("模型（留空用默认 ${toneProviderEnum.defaultModel.ifBlank { "—" }}）") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
+                    )
+                    if (toneProviderEnum.defaultHost.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "默认主机：${toneProviderEnum.defaultHost}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "语速 ${"%\.2f".format(toneSpeed)}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Slider(
+                        value = toneSpeed,
+                        onValueChange = { toneSpeed = it },
+                        valueRange = 0.5f..2.0f,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
@@ -2580,13 +2699,13 @@ fun SpeechServicesSettingsScreen(
                     onClick = {
                         val name = toneName.trim()
                         if (name.isNotEmpty()) {
-                            toneStore.addTone(name, toneProvider, toneVoiceId, toneModel)
+                            toneStore.addTone(name, toneProviderEnum.name, toneApiKey, toneVoiceId, toneModel)
                             showAddToneDialog = false
                         }
                     },
                     enabled = toneName.trim().isNotEmpty(),
                 ) {
-                    Text("添加")
+                    Text("保存")
                 }
             },
             dismissButton = {

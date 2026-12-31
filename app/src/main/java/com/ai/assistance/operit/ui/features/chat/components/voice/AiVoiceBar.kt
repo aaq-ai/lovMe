@@ -33,6 +33,7 @@ import com.ai.assistance.operit.core.chat.voice.AiVoiceSynthesizer
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.File
+import androidx.compose.ui.graphics.drawscope.clipRect
 
 /**
  * AI 语音条：上半是播放按钮+波形+时长，下半是分隔线+朗读文字。
@@ -78,8 +79,8 @@ fun AiVoiceBar(
             .map { it?.takeIf { state -> state.path == path } }
             .distinctUntilChanged()
     }
-    val playback = playbackForClip.collectAsState(initial = null)
-    val isPlaying by remember(playback) { derivedStateOf { playback.value?.playing == true } }
+    val playback by playbackForClip.collectAsState(initial = null)
+    val isPlaying by remember { derivedStateOf { playback?.playing == true } }
     val durationMs by rememberVoiceClipDuration(path, missing = false)
     val label = if (isPlaying) "暂停语音" else "播放语音"
     bubble(
@@ -124,7 +125,7 @@ fun AiVoiceBar(
                     }
                     drawBars(textColor.copy(alpha = textColor.alpha * 0.30f))
                     val progressWidth = size.width * (
-                        playback.value?.let { state ->
+                        playback?.let { state ->
                             if (state.durationMs > 0L) state.positionMs.toFloat() / state.durationMs else 0f
                         } ?: 0f
                     ).coerceIn(0f, 1f)
