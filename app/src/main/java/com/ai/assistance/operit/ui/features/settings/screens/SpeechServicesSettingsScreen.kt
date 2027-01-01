@@ -2686,7 +2686,7 @@ fun SpeechServicesSettingsScreen(
                                     Text("保存配置")
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))
-                                HorizontalDivider()
+                                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = "通话界面外观",
