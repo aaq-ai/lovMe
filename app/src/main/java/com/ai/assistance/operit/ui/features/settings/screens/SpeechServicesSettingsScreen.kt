@@ -35,6 +35,8 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -2738,11 +2740,24 @@ fun SpeechServicesSettingsScreen(
                                         }
                                     }
                                 }
-                                Text(
-                                    text = "壁纸在设置中暂不支持直接选择，请通过文件管理器将图片 URI 粘贴到此处。后续版本将支持从相册选择。",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                val wallpaperPickerLauncher = rememberLauncherForActivityResult(
+                                    contract = ActivityResultContracts.OpenDocument(),
+                                ) { uri ->
+                                    uri?.let {
+                                        // 持久化读权限
+                                        try {
+                                            context.contentResolver.takePersistableUriPermission(
+                                                it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                            )
+                                        } catch (_: Exception) {}
+                                        callPrefs.setWallpaperUri(it.toString())
+                                    }
+                                }
+                                TextButton(onClick = {
+                                    wallpaperPickerLauncher.launch(arrayOf("image/*"))
+                                }) {
+                                    Text("从相册选择壁纸")
+                                }
                             }
                         }
                     }

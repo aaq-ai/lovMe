@@ -92,7 +92,7 @@ class AiVoiceCallSession(private val context: Context) {
     private var timerJob: Job? = null
     private val client = OkHttpClient.Builder()
         .readTimeout(0, TimeUnit.MILLISECONDS) // WebSocket 不超时
-        .pingInterval(15, TimeUnit.SECONDS)
+        .pingInterval(30, TimeUnit.SECONDS)
         .build()
 
     // 角色卡系统提示词（通话时注入）
@@ -141,7 +141,7 @@ class AiVoiceCallSession(private val context: Context) {
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 AppLogger.e(TAG, "WebSocket failure", t)
-                _error.value = "连接失败: ${t.message}"
+                _error.value = "连接失败: ${t.javaClass.simpleName}: ${t.message}" + (response?.let { " (HTTP ${it.code})" } ?: "")
                 cleanup()
             }
 
