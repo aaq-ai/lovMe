@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
@@ -2686,7 +2687,7 @@ fun SpeechServicesSettingsScreen(
                                     Text("保存配置")
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))
-                                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                                Divider()
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = "通话界面外观",
