@@ -2388,7 +2388,7 @@ fun SpeechServicesSettingsScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     var editProviderEnum by remember { mutableStateOf(com.ai.assistance.operit.data.preferences.AiVoiceProvider.MINIMAX) }
                                     var editProviderExpanded by remember { mutableStateOf(false) }
-                                    var editApiKey by remember { mutableStateOf("") }
+                                    var editApiKey by remember(editProviderEnum) { mutableStateOf(toneStore.getProviderApiKey(editProviderEnum)) }
                                     ExposedDropdownMenuBox(
                                         expanded = editProviderExpanded,
                                         onExpandedChange = { editProviderExpanded = it },
@@ -2426,6 +2426,7 @@ fun SpeechServicesSettingsScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     TextButton(onClick = {
+                                        toneStore.setProviderApiKey(editProviderEnum, editApiKey)
                                         scope.launch {
                                             snackbarHostState.showSnackbar("${editProviderEnum.label} 配置已保存")
                                         }

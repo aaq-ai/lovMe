@@ -47,7 +47,7 @@ object AiVoiceSynthesizer {
             if (voice.isNotBlank()) extra["voice"] = voice
             if (model.isNotBlank()) extra["model"] = model
             // 有独立 apiKey 的音色用自己的服务实例合成，没有时退回全局 TTS
-            val service = if (tone != null && tone.apiKey.isNotBlank()) {
+            val service = if (tone != null && tone.provider.isNotBlank()) {
                 createServiceForTone(context, tone)
             } else {
                 VoiceServiceFactory.getInstance(context.applicationContext)
@@ -74,23 +74,27 @@ object AiVoiceSynthesizer {
     private suspend fun createServiceForTone(context: Context, tone: AiVoiceTone): VoiceService {
         val appCtx = context.applicationContext
         val provider = runCatching { AiVoiceProvider.valueOf(tone.provider) }.getOrNull()
+        // apiKey 优先用音色自带的，没有则取服务商全局 Key
+        val toneStore = com.ai.assistance.operit.data.preferences.AiVoiceToneStore.getInstance(appCtx)
+        val resolvedApiKey = tone.apiKey.ifBlank {
+            provider?.let { toneStore.getProviderApiKey(it) } ?: ""
+        }
         val config = SpeechServicesPreferences.TtsHttpConfig(
             urlTemplate = "",
-            apiKey = tone.apiKey,
+            apiKey = resolvedApiKey,
             headers = emptyMap(),
             voiceId = tone.voiceId,
             modelName = tone.model,
         )
-        return when (provider) {
+        val svc: VoiceService = when (provider) {
             AiVoiceProvider.MINIMAX -> MiniMaxVoiceProvider(appCtx, config)
-            AiVoiceProvider.MOSS, AiVoiceProvider.ELEVENLABS, AiVoiceProvider.FISH_AUDIO -> {
-                HttpVoiceProvider(appCtx).apply { setConfiguration(config) }
+            else -> {
+                // 其他服务商暂时退回全局 TTS
+                VoiceServiceFactory.getInstance(appCtx)
             }
-            AiVoiceProvider.CUSTOM_HTTP -> {
-                HttpVoiceProvider(appCtx).apply { setConfiguration(config) }
-            }
-            else -> VoiceServiceFactory.getInstance(appCtx)
         }
+        svc.initialize()
+        return svc
     }
 
     private fun hashKey(text: String): String {

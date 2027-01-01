@@ -43,6 +43,21 @@ data class AiVoiceToneData(
  * 音色只存「服务商 / 音色 ID / 模型」，密钥始终用当前 TTS 配置那一个。
  */
 class AiVoiceToneStore private constructor(private val context: Context) {
+    // —— 服务商级别 API Key 持久化 ——
+    private val providerPrefs by lazy {
+        context.getSharedPreferences("ai_voice_provider_keys", Context.MODE_PRIVATE)
+    }
+
+    /** 读取某服务商的全局 API Key */
+    fun getProviderApiKey(provider: AiVoiceProvider): String {
+        return providerPrefs.getString(provider.name, "") ?: ""
+    }
+
+    /** 保存某服务商的全局 API Key */
+    fun setProviderApiKey(provider: AiVoiceProvider, apiKey: String) {
+        providerPrefs.edit().putString(provider.name, apiKey.trim()).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "ai_voice_tone_prefs"
         private const val KEY_DATA = "data"
