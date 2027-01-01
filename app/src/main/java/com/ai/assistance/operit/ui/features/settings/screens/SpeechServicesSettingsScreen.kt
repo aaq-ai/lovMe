@@ -31,6 +31,9 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -2578,6 +2581,115 @@ fun SpeechServicesSettingsScreen(
                     }
                 }
 
+                // ════════ AI 语音通话 ════════
+                if (selectedTabIndex == 0) item {
+                    val callPrefs = remember { com.ai.assistance.operit.data.preferences.AiVoiceCallPreferences.getInstance(context) }
+                    val callEnabled by callPrefs.enabledFlow.collectAsState()
+                    val callApiKey by callPrefs.apiKeyFlow.collectAsState()
+                    val callVoiceId by callPrefs.voiceIdFlow.collectAsState()
+                    val callModel by callPrefs.modelFlow.collectAsState()
+                    var callExpanded by remember { mutableStateOf(false) }
+
+                    ElevatedCard(
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { callExpanded = !callExpanded },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Phone,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "AI 语音通话",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        text = if (callEnabled) "已开启 · MOSS-Live 实时语音对话" else "已关闭",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (callExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                )
+                            }
+                            if (callExpanded) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("启用 AI 语音通话", modifier = Modifier.weight(1f))
+                                    Switch(
+                                        checked = callEnabled,
+                                        onCheckedChange = { callPrefs.setEnabled(it) },
+                                    )
+                                }
+                                Text(
+                                    text = "开启后聊天页顶部会显示📞按钮。通过 MOSS-Live 实时语音对话，支持自然打断。",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                var editCallApiKey by remember { mutableStateOf(callApiKey) }
+                                OutlinedTextField(
+                                    value = editCallApiKey,
+                                    onValueChange = { editCallApiKey = it },
+                                    label = { Text("MOSS-Live API Key") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                var editCallVoiceId by remember { mutableStateOf(callVoiceId) }
+                                OutlinedTextField(
+                                    value = editCallVoiceId,
+                                    onValueChange = { editCallVoiceId = it },
+                                    label = { Text("音色 ID（留空用默认）") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                var editCallModel by remember { mutableStateOf(callModel) }
+                                OutlinedTextField(
+                                    value = editCallModel,
+                                    onValueChange = { editCallModel = it },
+                                    label = { Text("模型（默认 moss-live-1.1）") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "接口地址：wss://api.moss.cn/v1/realtime",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                TextButton(onClick = {
+                                    callPrefs.setApiKey(editCallApiKey)
+                                    callPrefs.setVoiceId(editCallVoiceId)
+                                    callPrefs.setModel(editCallModel)
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("语音通话配置已保存")
+                                    }
+                                }) {
+                                    Text("保存配置")
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 if (selectedTabIndex == 0) item {
                     OutlinedButton(
                         onClick = onNavigateToTextToSpeech,
