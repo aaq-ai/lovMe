@@ -3,9 +3,11 @@ package com.ai.assistance.operit.ui.features.chat.components.voice.call
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
@@ -33,7 +35,6 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 private val BubblePink = Color(0xFFE91E63)
-private val BubblePinkLight = Color(0xFFF8BBD0)
 
 /**
  * 语音通话悬浮球管理器。
@@ -44,7 +45,7 @@ private val BubblePinkLight = Color(0xFFF8BBD0)
 class AiVoiceCallBubble(private val context: Context) {
 
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private var bubbleView: ComposeView? = null
+    private var containerView: View? = null
     private var isShowing = false
 
     /** 点击悬浮球时的回调 */
@@ -64,9 +65,7 @@ class AiVoiceCallBubble(private val context: Context) {
         lifecycleOwner.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleOwner.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
 
-        val view = ComposeView(context).apply {
-            setViewTreeLifecycleOwner(lifecycleOwner)
-            setViewTreeSavedStateRegistryOwner(lifecycleOwner)
+        val composeView = ComposeView(context).apply {
             setContent {
                 Box(
                     modifier = Modifier
@@ -86,7 +85,7 @@ class AiVoiceCallBubble(private val context: Context) {
             }
         }
 
-        // 包一层 FrameLayout 来处理拖拽和点击
+        // 包一层 FrameLayout 处理拖拽+点击，并在 container 上设置 lifecycle
         val container = object : FrameLayout(context) {
             private var initialX = 0
             private var initialY = 0
@@ -97,11 +96,11 @@ class AiVoiceCallBubble(private val context: Context) {
             override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
 
             override fun onTouchEvent(event: MotionEvent): Boolean {
-                val params = layoutParams as WindowManager.LayoutParams
+                val lp = layoutParams as WindowManager.LayoutParams
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
-                        initialX = params.x
-                        initialY = params.y
+                        initialX = lp.x
+                        initialY = lp.y
                         touchX = event.rawX
                         touchY = event.rawY
                         moved = false
@@ -111,9 +110,9 @@ class AiVoiceCallBubble(private val context: Context) {
                         val dx = (event.rawX - touchX).toInt()
                         val dy = (event.rawY - touchY).toInt()
                         if (dx * dx + dy * dy > 25) moved = true
-                        params.x = initialX + dx
-                        params.y = initialY + dy
-                        try { wm.updateViewLayout(this, params) } catch (_: Exception) {}
+                        lp.x = initialX + dx
+                        lp.y = initialY + dy
+                        try { wm.updateViewLayout(this, lp) } catch (_: Exception) {}
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
@@ -126,7 +125,11 @@ class AiVoiceCallBubble(private val context: Context) {
                 return super.onTouchEvent(event)
             }
         }
-        container.addView(view)
+
+        // 关键：在 container（根 View）上设置 lifecycle，而不是 ComposeView
+        container.setViewTreeLifecycleOwner(lifecycleOwner)
+        container.setViewTreeSavedStateRegistryOwner(lifecycleOwner)
+        container.addView(composeView)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -143,9 +146,9 @@ class AiVoiceCallBubble(private val context: Context) {
 
         try {
             wm.addView(container, params)
-            bubbleView = view
+            containerView = container
             isShowing = true
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // 权限不足等
         }
     }
@@ -153,9 +156,9 @@ class AiVoiceCallBubble(private val context: Context) {
     fun dismiss() {
         if (!isShowing) return
         try {
-            bubbleView?.parent?.let { wm.removeView(it as android.view.View) }
+            containerView?.let { wm.removeView(it) }
         } catch (_: Exception) {}
-        bubbleView = null
+        containerView = null
         isShowing = false
     }
 

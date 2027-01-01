@@ -286,7 +286,7 @@ fun AiVoiceCallScreen(
                 // 挂断按钮
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     IconButton(
-                        onClick = { session.disconnect() },
+                        onClick = { session.disconnect(); onDismiss() },
                         modifier = Modifier
                             .size(68.dp)
                             .clip(CircleShape)

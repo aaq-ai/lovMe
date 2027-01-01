@@ -1860,7 +1860,6 @@ internal fun SegmentedAiMessageLayout(
                             name = headerText,
                             nameColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             timestampLabel = sideTimestampText,
-                            modifier = Modifier.padding(top = contentPaddingVertical),
                             receiptAbove = lovmeAvatarReceiptSlot(
                                 state = aiReceiptState, forAi = true, above = true,
                             ),

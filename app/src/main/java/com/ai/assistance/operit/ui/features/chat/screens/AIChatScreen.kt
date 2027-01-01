@@ -1,6 +1,8 @@
 package com.ai.assistance.operit.ui.features.chat.screens
 
 import com.ai.assistance.operit.core.chat.voice.call.AiVoiceCallSession
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.ai.assistance.operit.ui.features.chat.components.voice.call.AiVoiceCallBubble
 import com.ai.assistance.operit.ui.features.chat.components.voice.call.AiVoiceCallScreen
 import android.content.ClipboardManager
@@ -1136,32 +1138,45 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         // 把输入行抬到面板上方，两件事分开算，才不会互相叠加。
                         // AI 语音通话全屏覆盖
                         if (showVoiceCallScreen) {
-                            LaunchedEffect(Unit) {
-                                val cs = voiceCallSession.stateFlow.value
-                                if (cs == AiVoiceCallSession.CallState.IDLE) voiceCallSession.connect()
-                            }
-                            DisposableEffect(Unit) {
-                                voiceCallBubble.onBubbleClick = {
-                                    voiceCallBubble.dismiss()
-                                    showVoiceCallScreen = true
-                                }
-                                onDispose {
-                                    voiceCallBubble.dismiss()
-                                }
-                            }
-                            AiVoiceCallScreen(
-                                session = voiceCallSession,
-                                characterName = activeCharacterCard?.name ?: "",
-                                characterAvatarUri = null,
-                                onMinimize = {
-                                    showVoiceCallScreen = false
-                                    voiceCallBubble.show()
-                                },
-                                onDismiss = {
+                            Dialog(
+                                onDismissRequest = {
+                                    voiceCallSession.disconnect()
                                     showVoiceCallScreen = false
                                     voiceCallBubble.dismiss()
                                 },
-                            )
+                                properties = DialogProperties(
+                                    usePlatformDefaultWidth = false,
+                                    decorFitsSystemWindows = false,
+                                ),
+                            ) {
+                                LaunchedEffect(Unit) {
+                                    val cs = voiceCallSession.stateFlow.value
+                                    if (cs == AiVoiceCallSession.CallState.IDLE) voiceCallSession.connect()
+                                }
+                                DisposableEffect(Unit) {
+                                    voiceCallBubble.onBubbleClick = {
+                                        voiceCallBubble.dismiss()
+                                        showVoiceCallScreen = true
+                                    }
+                                    onDispose {
+                                        voiceCallBubble.dismiss()
+                                    }
+                                }
+                                AiVoiceCallScreen(
+                                    session = voiceCallSession,
+                                    characterName = activeCharacterCard?.name ?: "",
+                                    characterAvatarUri = null,
+                                    onMinimize = {
+                                        showVoiceCallScreen = false
+                                        voiceCallBubble.show()
+                                    },
+                                    onDismiss = {
+                                        voiceCallSession.disconnect()
+                                        showVoiceCallScreen = false
+                                        voiceCallBubble.dismiss()
+                                    },
+                                )
+                            }
                         }
                         UserStickerPanel(
                             visible = stickerPanelOpen,
