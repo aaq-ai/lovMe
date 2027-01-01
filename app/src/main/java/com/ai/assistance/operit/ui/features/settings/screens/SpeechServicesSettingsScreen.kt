@@ -2582,7 +2582,7 @@ fun SpeechServicesSettingsScreen(
                 }
 
                 // ════════ AI 语音通话 ════════
-                if (selectedTabIndex == 0) item {
+                if (selectedTabIndex == 0) item(key = "ai-voice-call-card") {
                     val callPrefs = remember { com.ai.assistance.operit.data.preferences.AiVoiceCallPreferences.getInstance(context) }
                     val callEnabled by callPrefs.enabledFlow.collectAsState()
                     val callApiKey by callPrefs.apiKeyFlow.collectAsState()
@@ -2590,7 +2590,7 @@ fun SpeechServicesSettingsScreen(
                     val callModel by callPrefs.modelFlow.collectAsState()
                     var callExpanded by remember { mutableStateOf(false) }
 
-                    ElevatedCard(
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
