@@ -27,6 +27,32 @@ class AiVoiceCallPreferences private constructor(context: Context) {
     private val _model = MutableStateFlow(prefs.getString(KEY_MODEL, DEFAULT_MODEL) ?: DEFAULT_MODEL)
     val modelFlow: StateFlow<String> = _model
 
+    // —— 通话界面外观 ——
+
+    private val _wallpaperUri = MutableStateFlow(prefs.getString(KEY_WALLPAPER_URI, "") ?: "")
+    val wallpaperUriFlow: StateFlow<String> = _wallpaperUri
+
+    private val _wallpaperAlpha = MutableStateFlow(prefs.getFloat(KEY_WALLPAPER_ALPHA, 0.6f))
+    val wallpaperAlphaFlow: StateFlow<Float> = _wallpaperAlpha
+
+    private val _gradientAlpha = MutableStateFlow(prefs.getFloat(KEY_GRADIENT_ALPHA, 1.0f))
+    val gradientAlphaFlow: StateFlow<Float> = _gradientAlpha
+
+    fun setWallpaperUri(value: String) {
+        prefs.edit().putString(KEY_WALLPAPER_URI, value).apply()
+        _wallpaperUri.value = value
+    }
+
+    fun setWallpaperAlpha(value: Float) {
+        prefs.edit().putFloat(KEY_WALLPAPER_ALPHA, value.coerceIn(0f, 1f)).apply()
+        _wallpaperAlpha.value = value.coerceIn(0f, 1f)
+    }
+
+    fun setGradientAlpha(value: Float) {
+        prefs.edit().putFloat(KEY_GRADIENT_ALPHA, value.coerceIn(0f, 1f)).apply()
+        _gradientAlpha.value = value.coerceIn(0f, 1f)
+    }
+
     /** 通话结束后是否自动将对话内容同步到聊天记录 */
     private val _syncToChat = MutableStateFlow(prefs.getBoolean(KEY_SYNC_TO_CHAT, true))
     val syncToChatFlow: StateFlow<Boolean> = _syncToChat
@@ -63,6 +89,9 @@ class AiVoiceCallPreferences private constructor(context: Context) {
         private const val KEY_VOICE_ID = "voice_id"
         private const val KEY_MODEL = "model"
         private const val KEY_SYNC_TO_CHAT = "sync_to_chat"
+        private const val KEY_WALLPAPER_URI = "wallpaper_uri"
+        private const val KEY_WALLPAPER_ALPHA = "wallpaper_alpha"
+        private const val KEY_GRADIENT_ALPHA = "gradient_alpha"
         const val DEFAULT_MODEL = "moss-live-1.1"
 
         @Volatile

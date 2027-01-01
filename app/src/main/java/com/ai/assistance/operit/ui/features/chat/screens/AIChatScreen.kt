@@ -1,6 +1,7 @@
 package com.ai.assistance.operit.ui.features.chat.screens
 
 import com.ai.assistance.operit.core.chat.voice.call.AiVoiceCallSession
+import com.ai.assistance.operit.ui.features.chat.components.voice.call.AiVoiceCallBubble
 import com.ai.assistance.operit.ui.features.chat.components.voice.call.AiVoiceCallScreen
 import android.content.ClipboardManager
 import android.os.Build
@@ -424,6 +425,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     // AI 语音通话
     var showVoiceCallScreen by remember { mutableStateOf(false) }
     val voiceCallSession = remember { AiVoiceCallSession(context) }
+    val voiceCallBubble = remember { AiVoiceCallBubble(context) }
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
     val characterGroupCardManager = remember { CharacterGroupCardManager.getInstance(context) }
     val activePromptManager = remember { ActivePromptManager.getInstance(context) }
@@ -1138,11 +1140,27 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                 val cs = voiceCallSession.stateFlow.value
                                 if (cs == AiVoiceCallSession.CallState.IDLE) voiceCallSession.connect()
                             }
+                            DisposableEffect(Unit) {
+                                voiceCallBubble.onBubbleClick = {
+                                    voiceCallBubble.dismiss()
+                                    showVoiceCallScreen = true
+                                }
+                                onDispose {
+                                    voiceCallBubble.dismiss()
+                                }
+                            }
                             AiVoiceCallScreen(
                                 session = voiceCallSession,
                                 characterName = activeCharacterCard?.name ?: "",
                                 characterAvatarUri = null,
-                                onDismiss = { showVoiceCallScreen = false },
+                                onMinimize = {
+                                    showVoiceCallScreen = false
+                                    voiceCallBubble.show()
+                                },
+                                onDismiss = {
+                                    showVoiceCallScreen = false
+                                    voiceCallBubble.dismiss()
+                                },
                             )
                         }
                         UserStickerPanel(

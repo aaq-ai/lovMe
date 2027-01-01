@@ -2685,6 +2685,63 @@ fun SpeechServicesSettingsScreen(
                                 }) {
                                     Text("保存配置")
                                 }
+                                Spacer(modifier = Modifier.height(16.dp))
+                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "通话界面外观",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                // 渐变可见度
+                                val editGradientAlpha by callPrefs.gradientAlphaFlow.collectAsState()
+                                Text(
+                                    text = "默认渐变可见度: ${(editGradientAlpha * 100).toInt()}%",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                Slider(
+                                    value = editGradientAlpha,
+                                    onValueChange = { callPrefs.setGradientAlpha(it) },
+                                    valueRange = 0f..1f,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                // 壁纸可见度
+                                val editWallpaperAlpha by callPrefs.wallpaperAlphaFlow.collectAsState()
+                                Text(
+                                    text = "壁纸可见度: ${(editWallpaperAlpha * 100).toInt()}%",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                Slider(
+                                    value = editWallpaperAlpha,
+                                    onValueChange = { callPrefs.setWallpaperAlpha(it) },
+                                    valueRange = 0f..1f,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                // 壁纸选择
+                                val editWallpaperUri by callPrefs.wallpaperUriFlow.collectAsState()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = if (editWallpaperUri.isNotBlank()) "已设置壁纸" else "未设置壁纸",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (editWallpaperUri.isNotBlank()) {
+                                        TextButton(onClick = { callPrefs.setWallpaperUri("") }) {
+                                            Text("清除")
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = "壁纸在设置中暂不支持直接选择，请通过文件管理器将图片 URI 粘贴到此处。后续版本将支持从相册选择。",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
